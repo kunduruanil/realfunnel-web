@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RealFunnel Web
 
-## Getting Started
+One website, two consoles:
 
-First, run the development server:
+| Login | Who | Backend | Sign-in |
+|---|---|---|---|
+| **Builder Admin** (`/admin`) | Builder admins and managers | Admin API (port 8200) | Mobile number + OTP (or password); optional organization code |
+| **Platform console** (`/platform`) | RealFunnel platform owner only | Platform API (port 8100) | `sales@realfunnel.org` + emailed 6-digit code, on every login |
+
+The home page (`/`) has a button for each. Next.js 16 (App Router), React 19, Tailwind 4, deployed on Vercel.
+
+## How it talks to the APIs
+
+The browser never calls the APIs directly. It calls this site at `/api/admin/*` and `/api/platform/*`; route handlers
+(`src/app/api/*/[...path]/route.ts`, `src/lib/proxy.ts`) forward each request to `ADMIN_API_URL` or `PLATFORM_API_URL`.
+So there is no CORS setup, and an `https` site can use an `http` API server. The variables are read per request:
+change them in Vercel and redeploy is not needed.
+
+Login tokens live in the browser: the admin login in `localStorage`, the platform login in `sessionStorage` (closing
+the tab logs out; the Platform API also expires it after 4 hours). A `401` from an API clears the login and returns to
+its login page.
+
+## Screens
+
+**Builder Admin** (phase 1, the 60-endpoint sales CRM core)
+
+- Executive Dashboard: leads, conversion, units sold and value, upcoming visits; new leads per day; leads by source and stage; inventory split; token holds; sales team leaderboard. Filter by venture and 7/30/90 days.
+- Lead Sources & Ads: 11 sources; per source the connections (Business Manager, MCC, builder profile…), their accounts mapped to a venture, and the reps who get those leads.
+- Lead Routing Rules: ordered if/then rules (source, venture, property type, budget → one rep or a rotating team) with a "test a lead" preview.
+- Ventures & Inventory: plots, apartments and villas. Inventory grid by tower and floor (status colours), unit drawer to edit price, size, facing, status. Add units by range (e.g. tower C, floors 1–6, flats 1–4) or one by one, CSV/Excel upload with a dry-run check, bulk price change (set / add / percent, by selected units or filters) with a preview, venture rate card and price summary.
+- Sales Team & Access: add people (only these numbers can get an OTP in the mobile CRM), roles, venture access, and remove access in one tap.
+- Clients & Payments: builder companies, their Razorpay account and document storage.
+- Audit Log and My Profile (details, password).
+
+**Platform console**
+
+- Overview & Services: health of the Mobile CRM, Admin and Platform APIs; control-plane database (`realfunnel_platform_test` in dev, `realfunnel_platform` in production) and its migration; platform bucket.
+- Organizations: create (own Postgres database and role, pool by plan, first admin, S3 bucket), plan and pool changes, health check, suspend, activate, delete.
+- Platform Config & Storage: the `platform_configs` table (plain and encrypted secret values) and the platform bucket, with config snapshots written to it on every change.
+- Platform Audit: logins, organization and config changes.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local          # API addresses
+npm install
+npm run dev                         # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the APIs from `realfunnel-crm-api` first (seeded database: admin `+919876500999`, OTP `123456`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+uvicorn admin_api.main:app --port 8200
+EMAIL_DRIVER=console uvicorn platform_api.main:app --port 8100   # login code is printed in this log
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Checks before a commit: `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The Vercel project is linked to this repository: every push to `main` deploys to production, other branches get a
+preview URL. Environment variables (Project → Settings → Environment Variables):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Example |
+|---|---|
+| `ADMIN_API_URL` | `http://54.79.114.35:8200` (dev EC2) or `https://admin-api.realfunnel.org` |
+| `PLATFORM_API_URL` | `http://54.79.114.35:8100` or `https://platform-api.realfunnel.org` |
+
+The API servers must be reachable from the internet on those ports (security group). Use HTTPS on the APIs before real
+data: the proxy hides the API from the browser, but the hop from Vercel to the API should still be encrypted.
