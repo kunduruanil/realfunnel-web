@@ -25,7 +25,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        module="Module 01 · Executive dashboard"
+        module=""
         title="Executive Metrics Dashboard"
         subtitle="Live funnel numbers from the mobile CRM: leads, site visits, holds and closures, by venture."
         actions={
