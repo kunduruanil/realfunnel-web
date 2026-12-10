@@ -1,22 +1,27 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { LayoutDashboard, Megaphone, GitBranch, Building2, Users, Landmark, ScrollText, UserCircle } from "lucide-react";
 import { Shell, NavGroup } from "@/components/Shell";
+import { useApi } from "@/lib/api";
 import { titleCase } from "@/lib/format";
+import type { Venture } from "@/lib/types";
 
-const NAV: NavGroup[] = [
-  { items: [{ href: "/admin/dashboard", label: "Executive Dashboard", icon: LayoutDashboard, tag: "01" }] },
+/** Sidebar. Badges are live counts (ventures), not module numbers. */
+const nav = (ventures?: number): NavGroup[] => [
+  { items: [{ href: "/admin/dashboard", label: "Executive Dashboard", icon: LayoutDashboard }] },
   {
     title: "Leads",
     items: [
-      { href: "/admin/lead-sources", label: "Lead Sources & Ads", icon: Megaphone, tag: "LS" },
+      { href: "/admin/lead-sources", label: "Lead Sources & Ads", icon: Megaphone },
       { href: "/admin/routing", label: "Lead Routing Rules", icon: GitBranch },
     ],
   },
   {
     title: "Enterprise setup",
     items: [
-      { href: "/admin/ventures", label: "Ventures & Inventory", icon: Building2, tag: "02" },
+      { href: "/admin/ventures", label: "Ventures & Inventory", icon: Building2, tag: ventures === undefined ? undefined : String(ventures) },
       { href: "/admin/users", label: "Sales Team & Access", icon: Users },
       { href: "/admin/clients", label: "Clients & Payments", icon: Landmark },
       { href: "/admin/audit", label: "Audit Log", icon: ScrollText },
@@ -26,11 +31,21 @@ const NAV: NavGroup[] = [
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const ventures = useApi<Venture[]>("admin", "/admin/ventures");
+  const path = usePathname();
+  const { reload } = ventures;
+  const lastPath = useRef(path);
+  // Re-count after moving to another page, so a venture created on one page shows on the next.
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    reload();
+  }, [path, reload]);
   return (
     <Shell
       area="admin"
       product="Builder Admin"
-      nav={NAV}
+      nav={nav(ventures.data?.length)}
       who={(u, org) => ({ name: String(u.name || "Admin"), sub: `${titleCase(String(u.role || ""))}${org ? ` · ${org}` : ""}` })}
       footer={
         <>
