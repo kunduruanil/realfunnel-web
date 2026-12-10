@@ -19,7 +19,7 @@ export default function VenturesPage() {
   return (
     <>
       <PageHeader
-        module="Module 02 · Enterprise setup"
+        module="Enterprise setup"
         title="Ventures & Inventory"
         subtitle="Each venture sells plots, apartments or villas. Open one to manage its unit grid and prices."
         actions={

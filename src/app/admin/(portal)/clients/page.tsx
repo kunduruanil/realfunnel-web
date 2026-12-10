@@ -27,7 +27,7 @@ export default function ClientsPage() {
   return (
     <>
       <PageHeader
-        module="Module 02 · Enterprise setup"
+        module="Enterprise setup"
         title="Clients & Payments"
         subtitle="A client is the builder company that owns ventures. It holds the Razorpay account for token and loan-check payments, and the document storage."
         actions={
