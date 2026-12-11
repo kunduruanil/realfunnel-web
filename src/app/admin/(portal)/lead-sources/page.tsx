@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Link2, Users as UsersIcon, RefreshCw, Webhook, Copy } from "lucide-react";
+import { Plus, Pencil, Trash2, Link2, Users as UsersIcon, RefreshCw, Webhook, Copy, Download } from "lucide-react";
 import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Textarea, Toggle, confirmText, cx, useAction, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
 import { num, when } from "@/lib/format";
@@ -19,8 +19,11 @@ const VOCAB: Record<string, { parent: string; child: string; ref: string; childR
 const vocab = (s: string) => VOCAB[s] || { parent: "Connection", child: "Account", ref: "External reference", childRef: "External ID" };
 
 /** Sources connected by logging in to the business account; the rest post leads to a webhook address. */
-const LOGIN_SOURCES = ["Meta Ads", "Google Ads"];
-const isLogin = (c: Connection) => c.provider === "meta" || c.provider === "google";
+const LOGIN_SOURCES = ["Meta Ads", "Google Ads", "WhatsApp"];
+const LOGIN_NAME: Record<string, string> = { "Meta Ads": "Facebook", "Google Ads": "Google", WhatsApp: "Meta (WhatsApp)" };
+const isLogin = (c: Connection) => c.provider === "meta" || c.provider === "google" || c.provider === "whatsapp";
+/** Connections the console can disconnect (they receive leads on their own) rather than just delete. */
+const isLive = (c: Connection) => c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook" || c.provider === "pull");
 
 /** Send the browser to the provider's login (Facebook or Google); it returns to this page with ?connected or ?error. */
 async function startLogin(source: string, connectionId?: number) {
@@ -91,6 +94,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
   const [team, setTeam] = useState<Account | null>(null);
   const [assignees, setAssignees] = useState<Record<number, number[]>>({});
   const [hooks, setHooks] = useState<Record<number, string>>({});
+  const [pull, setPull] = useState<Connection | null>(null);
   const { busy, run } = useAction();
   const login = LOGIN_SOURCES.includes(source);
 
@@ -132,7 +136,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
     await run(() => navigator.clipboard.writeText(url), "Webhook address copied");
   }
   async function removeConn(c: Connection) {
-    if (c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook")) return disconnect(c);
+    if (isLive(c)) return disconnect(c);
     if (!confirmText(`Remove ${c.name}? Its accounts are removed too.`)) return;
     await run(() => api("admin", `/admin/lead-source-connections/${c.id}`, { method: "DELETE" }), "Connection removed");
     refresh();
@@ -161,8 +165,8 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
       {conns.data?.length === 0 && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
           {login
-            ? `Connect logs you in to ${source === "Meta Ads" ? "Facebook" : "Google"} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps.`
-            : `Connect one, then add its ${v.child.toLowerCase()}s and map each to a venture and a team of reps. Use Webhook to get the address the source posts leads to.`}
+            ? `Connect logs you in to ${LOGIN_NAME[source]} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps.`
+            : `Connect one, then add its ${v.child.toLowerCase()}s and map each to a venture and a team of reps. Use Webhook for the address the portal posts leads to, or Pull to paste the portal's lead download address.`}
         </Empty>
       )}
       <div className="space-y-4">
@@ -192,9 +196,14 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
                     <RefreshCw className="size-4" /> Reconnect
                   </Button>
                 )}
-                {!login && c.status !== "disconnected" && (
+                {!login && c.status !== "disconnected" && c.provider !== "pull" && (
                   <Button size="sm" variant="secondary" onClick={() => webhook(c)}>
                     <Webhook className="size-4" /> Webhook
+                  </Button>
+                )}
+                {!login && c.provider !== "webhook" && (
+                  <Button size="sm" variant="secondary" onClick={() => setPull(c)}>
+                    <Download className="size-4" /> Pull
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" onClick={() => setAcctEdit({ connectionId: c.id })}>
@@ -203,7 +212,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
                 <Button size="sm" variant="ghost" onClick={() => setConnEdit(c)} aria-label="Edit connection">
                   <Pencil className="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => removeConn(c)} aria-label={c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook") ? "Disconnect" : "Remove connection"}>
+                <Button size="sm" variant="ghost" onClick={() => removeConn(c)} aria-label={isLive(c) ? "Disconnect" : "Remove connection"}>
                   <Trash2 className="size-4 text-red-500" />
                 </Button>
               </div>
@@ -245,6 +254,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
       </div>
 
       <ConnectionDrawer source={source} value={connEdit} onClose={() => setConnEdit(null)} onSaved={refresh} />
+      <PullDrawer connection={pull} onClose={() => setPull(null)} onSaved={refresh} />
       <AccountDrawer source={source} value={acctEdit} ventures={ventures.data || []} onClose={() => setAcctEdit(null)} onSaved={refresh} />
       <TeamDrawer
         account={team}
@@ -310,6 +320,57 @@ function ConnectionForm({ source, editing, onClose, onSaved }: { source: string;
         </Button>
         <Button type="submit" busy={busy}>
           Save
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PullDrawer({ connection, onClose, onSaved }: { connection: Connection | null; onClose: () => void; onSaved: () => void }) {
+  return (
+    <Drawer open={!!connection} onClose={onClose} title="Pull leads from the portal" subtitle={connection?.name}>
+      {connection && <PullForm key={connection.id} connection={connection} onClose={onClose} onSaved={onSaved} />}
+    </Drawer>
+  );
+}
+
+function PullForm({ connection, onClose, onSaved }: { connection: Connection; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({ url: "", header: "", value: "" });
+  const { busy, run } = useAction();
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const headers = f.header && f.value ? { [f.header]: f.value } : null;
+    const r = await run(
+      () => api<{ records: number }>("admin", `/admin/lead-source-connections/${connection.id}/pull`, { body: { url: f.url, headers } }),
+      (x) => `Pull address saved: ${x.records} lead${x.records === 1 ? "" : "s"} in the last day. New leads arrive every 5 minutes.`,
+    );
+    if (r) {
+      onSaved();
+      onClose();
+    }
+  }
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <p className="text-sm text-muted">
+        Ask the portal&apos;s account manager for the lead download (pull) address, for example MagicBricks&apos; &ldquo;Pull API URL&rdquo;. We test it now, keep it encrypted and download new leads every 5 minutes.
+      </p>
+      <Field label="Pull address" hint={connection.provider === "pull" ? "Saved already. Paste a new one to replace it." : "Dates in the address (startDate, endDate) are filled in automatically."}>
+        <Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required type="url" placeholder="https://…" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Header name (optional)">
+          <Input value={f.header} onChange={(e) => setF({ ...f, header: e.target.value })} placeholder="x-api-key" />
+        </Field>
+        <Field label="Header value">
+          <Input value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
+        </Field>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" busy={busy}>
+          Test and save
         </Button>
       </div>
     </form>
