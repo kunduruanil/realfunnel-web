@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Link2, Users as UsersIcon } from "lucide-react";
-import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Textarea, Toggle, confirmText, cx, useAction } from "@/components/ui";
+import { Plus, Pencil, Trash2, Link2, Users as UsersIcon, RefreshCw, Webhook, Copy } from "lucide-react";
+import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Textarea, Toggle, confirmText, cx, useAction, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
-import { num } from "@/lib/format";
+import { num, when } from "@/lib/format";
 import type { Account, Connection, SourceSummary, User, Venture } from "@/lib/types";
 
 /** What each source calls its parent connection and its accounts (Figma screens 04–09). */
 const VOCAB: Record<string, { parent: string; child: string; ref: string; childRef: string }> = {
-  "Meta Ads": { parent: "Business Manager", child: "Ad account", ref: "Business Manager ID", childRef: "Ad account ID (act_…)" },
+  "Meta Ads": { parent: "Business Manager", child: "Facebook Page", ref: "Facebook user ID", childRef: "Page ID" },
   "Google Ads": { parent: "MCC (manager account)", child: "Customer account", ref: "MCC ID", childRef: "Customer ID" },
   "Housing.com": { parent: "Builder profile", child: "Listing", ref: "Builder profile ID", childRef: "Listing ID" },
   "99acres": { parent: "Builder profile", child: "Listing", ref: "Profile ID", childRef: "Listing ID" },
@@ -18,10 +18,32 @@ const VOCAB: Record<string, { parent: string; child: string; ref: string; childR
 };
 const vocab = (s: string) => VOCAB[s] || { parent: "Connection", child: "Account", ref: "External reference", childRef: "External ID" };
 
+/** Sources connected by logging in to the business account; the rest post leads to a webhook address. */
+const LOGIN_SOURCES = ["Meta Ads", "Google Ads"];
+const isLogin = (c: Connection) => c.provider === "meta" || c.provider === "google";
+
+/** Send the browser to the provider's login (Facebook or Google); it returns to this page with ?connected or ?error. */
+async function startLogin(source: string, connectionId?: number) {
+  const r = await api<{ authorize_url: string }>("admin", "/admin/lead-sources/connect", { body: { source, connection_id: connectionId ?? null } });
+  window.location.assign(r.authorize_url);
+  return r;
+}
+
 export default function LeadSourcesPage() {
   const sources = useApi<SourceSummary[]>("admin", "/admin/lead-sources");
-  const [source, setSource] = useState<string | null>(null);
+  // Signed-in pages render only in the browser, so the address is readable here (?source= after a login).
+  const [source, setSource] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("source")));
   const active = source ?? sources.data?.[0]?.source ?? null;
+  const toast = useToast();
+
+  // Back from the Facebook or Google login: show the result once and clean the address bar.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has("connected") && !q.has("error")) return;
+    if (q.has("connected")) toast(`${q.get("source") || "Lead source"} connected. New leads will arrive in the reps' inbox.`);
+    else toast(q.get("error") || "Could not connect", "err");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [toast]);
 
   return (
     <>
@@ -68,7 +90,9 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
   const [acctEdit, setAcctEdit] = useState<{ account?: Account; connectionId: number } | null>(null);
   const [team, setTeam] = useState<Account | null>(null);
   const [assignees, setAssignees] = useState<Record<number, number[]>>({});
-  const { run } = useAction();
+  const [hooks, setHooks] = useState<Record<number, string>>({});
+  const { busy, run } = useAction();
+  const login = LOGIN_SOURCES.includes(source);
 
   const mine = (accounts.data || []).filter((a) => conns.data?.some((c) => c.id === a.connection_id));
   const mineKey = mine.map((a) => a.id).join(",");
@@ -87,7 +111,28 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
   const ventureName = (id: number | null) => ventures.data?.find((x) => x.id === id)?.name ?? "Any venture";
   const userName = (id: number) => users.data?.find((u) => u.id === id)?.name ?? `#${id}`;
 
+  async function connect(c?: Connection) {
+    if (login) await run(() => startLogin(source, c?.id));
+    else setConnEdit(c ?? "new");
+  }
+  async function disconnect(c: Connection) {
+    if (!confirmText(`Disconnect ${c.name}? New leads stop coming in until you connect again. Venture mapping and teams are kept.`)) return;
+    await run(() => api("admin", `/admin/lead-source-connections/${c.id}/disconnect`, { method: "POST" }), "Disconnected");
+    setHooks((h) => Object.fromEntries(Object.entries(h).filter(([k]) => Number(k) !== c.id)));
+    refresh();
+  }
+  async function webhook(c: Connection) {
+    const r = await run(() => api<{ webhook_url: string }>("admin", `/admin/lead-source-connections/${c.id}/webhook`, { method: "POST" }));
+    if (r) {
+      setHooks({ ...hooks, [c.id]: r.webhook_url });
+      conns.reload();
+    }
+  }
+  async function copy(url: string) {
+    await run(() => navigator.clipboard.writeText(url), "Webhook address copied");
+  }
   async function removeConn(c: Connection) {
+    if (c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook")) return disconnect(c);
     if (!confirmText(`Remove ${c.name}? Its accounts are removed too.`)) return;
     await run(() => api("admin", `/admin/lead-source-connections/${c.id}`, { method: "DELETE" }), "Connection removed");
     refresh();
@@ -106,7 +151,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
     <Card
       title={`${source}: ${v.parent}s and ${v.child.toLowerCase()}s`}
       actions={
-        <Button size="sm" onClick={() => setConnEdit("new")}>
+        <Button size="sm" busy={busy && login} onClick={() => connect()}>
           <Plus className="size-4" /> Connect {v.parent}
         </Button>
       }
@@ -115,7 +160,9 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
       {conns.loading && !conns.data && <Spinner />}
       {conns.data?.length === 0 && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
-          Connect one, then add its {v.child.toLowerCase()}s and map each to a venture and a team of reps.
+          {login
+            ? `Connect logs you in to ${source === "Meta Ads" ? "Facebook" : "Google"} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps.`
+            : `Connect one, then add its ${v.child.toLowerCase()}s and map each to a venture and a team of reps. Use Webhook to get the address the source posts leads to.`}
         </Empty>
       )}
       <div className="space-y-4">
@@ -128,17 +175,35 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">{c.name}</p>
                   <p className="text-xs text-muted">
-                    {v.ref}: {c.external_ref || "—"} {c.notes && `· ${c.notes}`}
+                    {isLogin(c) && c.external_user ? `Logged in as ${c.external_user}` : `${v.ref}: ${c.external_ref || "—"}`} {c.notes && `· ${c.notes}`}
+                    {c.last_lead_at && ` · last lead ${when(c.last_lead_at)}`}
                   </p>
+                  {c.last_error && c.status !== "disconnected" && <p className="text-xs text-red-600">{c.last_error}</p>}
+                  {hooks[c.id] && (
+                    <button onClick={() => copy(hooks[c.id])} className="mt-1 inline-flex max-w-full items-center gap-1.5 text-xs text-royal hover:underline" title="Copy">
+                      <Copy className="size-3 shrink-0" />
+                      <span className="truncate font-mono">{hooks[c.id]}</span>
+                    </button>
+                  )}
                 </div>
                 <Badge tone={c.status === "connected" ? "green" : c.status === "error" ? "red" : "slate"}>{c.status}</Badge>
+                {isLogin(c) && c.status !== "connected" && (
+                  <Button size="sm" onClick={() => connect(c)}>
+                    <RefreshCw className="size-4" /> Reconnect
+                  </Button>
+                )}
+                {!login && c.status !== "disconnected" && (
+                  <Button size="sm" variant="secondary" onClick={() => webhook(c)}>
+                    <Webhook className="size-4" /> Webhook
+                  </Button>
+                )}
                 <Button size="sm" variant="secondary" onClick={() => setAcctEdit({ connectionId: c.id })}>
                   <Plus className="size-4" /> {v.child}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConnEdit(c)} aria-label="Edit connection">
                   <Pencil className="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => removeConn(c)} aria-label="Remove connection">
+                <Button size="sm" variant="ghost" onClick={() => removeConn(c)} aria-label={c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook") ? "Disconnect" : "Remove connection"}>
                   <Trash2 className="size-4 text-red-500" />
                 </Button>
               </div>

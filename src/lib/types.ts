@@ -77,7 +77,22 @@ export type Client = {
   created_at: string;
 };
 
-export type Connection = { id: number; source: string; name: string; external_ref: string | null; status: string; notes: string | null; created_at: string };
+export type Connection = {
+  id: number;
+  source: string;
+  name: string;
+  external_ref: string | null;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  /** `meta` / `google`: connected by business login; `webhook`: posts to a secret address; `manual`: typed in. */
+  provider?: "meta" | "google" | "webhook" | "manual";
+  external_user?: string | null;
+  connected_at?: string | null;
+  last_sync_at?: string | null;
+  last_lead_at?: string | null;
+  last_error?: string | null;
+};
 export type Account = { id: number; connection_id: number; name: string; external_id: string | null; venture_id: number | null; active: boolean; created_at: string };
 export type SourceSummary = { source: string; connections: number; accounts: number; leads_total: number; leads_30d: number };
 
