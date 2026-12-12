@@ -85,8 +85,8 @@ export type Connection = {
   status: string;
   notes: string | null;
   created_at: string;
-  /** `meta` / `google` / `whatsapp`: business login; `webhook`: posts to a secret address; `pull`: we download from the portal; `manual`: typed in. */
-  provider?: "meta" | "google" | "whatsapp" | "webhook" | "pull" | "manual";
+  /** `meta` / `instagram` / `google` / `whatsapp`: business login; `webhook`: posts to a secret address; `pull`: we download from the portal; `manual`: typed in. */
+  provider?: "meta" | "instagram" | "google" | "whatsapp" | "webhook" | "pull" | "manual";
   external_user?: string | null;
   connected_at?: string | null;
   last_sync_at?: string | null;

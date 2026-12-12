@@ -15,13 +15,18 @@ const VOCAB: Record<string, { parent: string; child: string; ref: string; childR
   "99acres": { parent: "Builder profile", child: "Listing", ref: "Profile ID", childRef: "Listing ID" },
   MagicBricks: { parent: "Builder profile", child: "Listing", ref: "Profile ID", childRef: "Listing ID" },
   WhatsApp: { parent: "WhatsApp Business account", child: "Phone number", ref: "WABA ID", childRef: "Phone number ID" },
+  Instagram: { parent: "Instagram account", child: "Instagram account", ref: "Facebook user ID", childRef: "Instagram account ID" },
 };
 const vocab = (s: string) => VOCAB[s] || { parent: "Connection", child: "Account", ref: "External reference", childRef: "External ID" };
 
 /** Sources connected by logging in to the business account; the rest post leads to a webhook address. */
-const LOGIN_SOURCES = ["Meta Ads", "Google Ads", "WhatsApp"];
-const LOGIN_NAME: Record<string, string> = { "Meta Ads": "Facebook", "Google Ads": "Google", WhatsApp: "Meta (WhatsApp)" };
-const isLogin = (c: Connection) => c.provider === "meta" || c.provider === "google" || c.provider === "whatsapp";
+const LOGIN_SOURCES = ["Meta Ads", "Instagram", "Google Ads", "WhatsApp"];
+const LOGIN_NAME: Record<string, string> = { "Meta Ads": "Facebook", Instagram: "Facebook (for Instagram)", "Google Ads": "Google", WhatsApp: "Meta (WhatsApp)" };
+const LOGIN_NOTE: Record<string, string> = {
+  "Meta Ads": "Instagram lead forms come in through this connection too (they belong to the linked Facebook Page) and are tagged Instagram.",
+  Instagram: "For Instagram direct messages. A sender becomes a lead once they share a phone number in the chat. Instagram lead forms come through Meta Ads.",
+};
+const isLogin = (c: Connection) => ["meta", "instagram", "google", "whatsapp"].includes(c.provider ?? "");
 /** Connections the console can disconnect (they receive leads on their own) rather than just delete. */
 const isLive = (c: Connection) => c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook" || c.provider === "pull");
 
@@ -165,7 +170,7 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
       {conns.data?.length === 0 && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
           {login
-            ? `Connect logs you in to ${LOGIN_NAME[source]} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps.`
+            ? `Connect logs you in to ${LOGIN_NAME[source]} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps. ${LOGIN_NOTE[source] ?? ""}`
             : `Connect one, then add its ${v.child.toLowerCase()}s and map each to a venture and a team of reps. Use Webhook for the address the portal posts leads to, or Pull to paste the portal's lead download address.`}
         </Empty>
       )}
