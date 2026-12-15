@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 export type Area = "admin" | "platform";
 
@@ -31,6 +31,40 @@ export function getSession<U = Record<string, unknown>>(area: Area): Session<U> 
   }
 }
 
+/** Fired on `window` whenever this tab saves or clears a login, so on-screen copies (the header) update at once. */
+const SESSION_EVENT = "rf:session";
+
+function announce(area: Area): void {
+  window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: area }));
+}
+
+const snapshots: Partial<Record<Area, { raw: string; value: Session | null }>> = {};
+
+/** The stored login as one stable object: the same object until the stored values change (React needs that). */
+function snapshot(area: Area): Session | null {
+  const s = store(area);
+  const raw = s ? Object.values(KEYS[area]).map((k) => (k ? s.getItem(k) ?? "" : "")).join("\u0000") : "";
+  const hit = snapshots[area];
+  if (hit && hit.raw === raw) return hit.value;
+  const value = getSession(area);
+  snapshots[area] = { raw, value };
+  return value;
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(SESSION_EVENT, onChange);
+  window.addEventListener("storage", onChange); // a login or logout in another tab
+  return () => {
+    window.removeEventListener(SESSION_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+/** The current login, kept up to date: a profile save, a logout, or another admin logging in (in this or another tab). */
+export function useSession<U = Record<string, unknown>>(area: Area): Session<U> | null {
+  return useSyncExternalStore(subscribe, () => snapshot(area), () => null) as Session<U> | null;
+}
+
 export function saveSession(area: Area, token: string, user: unknown, org = ""): void {
   const s = store(area);
   if (!s) return;
@@ -40,12 +74,14 @@ export function saveSession(area: Area, token: string, user: unknown, org = ""):
     if (org) s.setItem(KEYS[area].org, org);
     else s.removeItem(KEYS[area].org);
   }
+  announce(area);
 }
 
 export function clearSession(area: Area): void {
   const s = store(area);
   if (!s) return;
   Object.values(KEYS[area]).forEach((k) => k && s.removeItem(k));
+  announce(area);
 }
 
 export class ApiError extends Error {

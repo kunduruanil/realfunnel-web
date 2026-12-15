@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { browser } from "react-dom";
 import { LogOut, Menu } from "lucide-react";
-import { Area, clearSession, getSession, api } from "@/lib/api";
+import { Area, clearSession, useSession, api } from "@/lib/api";
 import { ToastProvider, cx } from "@/components/ui";
 
 export type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; tag?: string };
@@ -34,7 +34,7 @@ export function Shell({ area, product, nav, footer, who, children }: Props) {
   use(browser("The login token is kept in browser storage."));
   const router = useRouter();
   const path = usePathname();
-  const [session] = useState(() => getSession(area));
+  const session = useSession(area); // follows profile saves and logins in other tabs
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
