@@ -56,6 +56,14 @@ EMAIL_DRIVER=console uvicorn platform_api.main:app --port 8100   # login code is
 
 Checks before a commit: `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 
+## Secrets
+
+This site holds no secrets: Vercel stores only the two API addresses (`ADMIN_API_URL`, `PLATFORM_API_URL`), and the
+browser never sees them. Login tokens come from the APIs at run time. If a server-side secret is ever needed, add it in
+Vercel (Project → Settings → Environment Variables, type **Sensitive**), never in a committed file and never with a
+`NEXT_PUBLIC_` prefix, which ships the value to every browser. Backend secrets live in AWS Secrets Manager
+(`realfunnel-crm-api` → `docs/secrets.md`). The **Secret scan** GitHub Action (gitleaks) fails any push that adds one.
+
 ## Deploy on Vercel
 
 The Vercel project is linked to this repository: every push to `main` deploys to production, other branches get a
