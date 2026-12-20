@@ -95,7 +95,7 @@ export default function OrgDetail() {
             </dd>
             <dt className="text-muted">Admin login</dt>
             <dd className="text-muted">
-              Builder Admin → mobile number + organization code <b className="text-navy">{o.slug}</b>
+              Builder Admin → mobile number only (the number finds <b className="text-navy">{o.slug}</b>)
             </dd>
           </dl>
           {health && (

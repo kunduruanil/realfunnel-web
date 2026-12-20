@@ -125,7 +125,7 @@ function NewOrg({ plans, onDone }: { plans: Plan[]; onDone: (o: Org) => void }) 
           placeholder="Skyline Builders"
         />
       </Field>
-      <Field label="Organization code" hint="3–31 lowercase letters, digits or dashes. Admins type it at login; it also names the database.">
+      <Field label="Organization code" hint="3–31 lowercase letters, digits or dashes. Names the database and storage; admins never type it.">
         <Input
           value={f.slug}
           onChange={(e) => {

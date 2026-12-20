@@ -5,10 +5,18 @@ import { browser } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AuthFrame } from "@/components/AuthFrame";
 import { Button, ErrorBox, Field, Input, Tabs } from "@/components/ui";
-import { api, getSession, saveSession } from "@/lib/api";
+import { api, ApiError, getSession, saveSession } from "@/lib/api";
 
 type User = { id: number; name: string; phone: string; role: string; email?: string };
 type LoginOut = { access_token: string; user: User };
+type Company = { slug: string; name: string };
+
+/** The companies to choose from when the number is registered with more than one builder (409 from the API). */
+function companiesOf(err: unknown): Company[] | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  const list = (err.body as { organizations?: Company[] } | null)?.organizations;
+  return Array.isArray(list) && list.length ? list : null;
+}
 
 function normalisePhone(raw: string): string {
   const d = raw.replace(/[^\d+]/g, "");
@@ -26,11 +34,12 @@ export default function AdminLogin() {
 }
 
 function AdminLoginForm() {
-  use(browser("Reads the saved organization and the expired-session flag from the browser."));
+  use(browser("Reads the expired-session flag from the browser."));
   const router = useRouter();
   const [mode, setMode] = useState<"otp" | "password">("otp");
   const [phone, setPhone] = useState("");
-  const [org, setOrg] = useState(() => window.localStorage.getItem("rf.admin.lastOrg") ?? "");
+  const [org, setOrg] = useState("");
+  const [companies, setCompanies] = useState<Company[] | null>(null);
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
@@ -48,42 +57,60 @@ function AdminLoginForm() {
       setError("This number belongs to a sales rep. Sales reps use the RealFunnel mobile app; the Builder Admin is for admins and managers.");
       return;
     }
-    saveSession("admin", out.access_token, out.user, org.trim());
-    window.localStorage.setItem("rf.admin.lastOrg", org.trim());
+    saveSession("admin", out.access_token, out.user, org);
+    window.localStorage.removeItem("rf.admin.lastOrg");
     router.replace("/admin/dashboard");
   }
 
-  async function sendOtp(e: React.FormEvent) {
-    e.preventDefault();
+  /** A failed login step: show the company choice for a number registered with several builders, else the error. */
+  function failed(err: unknown) {
+    const list = companiesOf(err);
+    if (list) {
+      setCompanies(list);
+      setError(null);
+    } else setError(err instanceof Error ? err.message : String(err));
+  }
+
+  async function sendOtp(e?: React.FormEvent, chosen = org) {
+    e?.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ sent: boolean; dev_otp?: string }>("admin", "/auth/otp/request", {
+      const r = await api<{ sent: boolean; dev_otp?: string; org?: string | null }>("admin", "/auth/otp/request", {
         body: { phone: normalisePhone(phone) },
         auth: false,
-        org: org.trim(),
+        org: chosen,
       });
+      setOrg(r.org ?? chosen);
       setSent(true);
       setDevOtp(r.dev_otp ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      failed(err);
     } finally {
       setBusy(false);
     }
   }
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
+  /** The person picked a company: remember it and repeat the step that asked. */
+  function choose(slug: string) {
+    setOrg(slug);
+    setCompanies(null);
+    if (mode === "otp") void sendOtp(undefined, slug);
+    else void verify(undefined, slug);
+  }
+
+  async function verify(e?: React.FormEvent, chosen = org) {
+    e?.preventDefault();
     setBusy(true);
     setError(null);
     try {
       const out =
         mode === "otp"
-          ? await api<LoginOut>("admin", "/auth/otp/verify", { body: { phone: normalisePhone(phone), otp: otp.trim() }, auth: false, org: org.trim() })
-          : await api<LoginOut>("admin", "/auth/login", { body: { phone: normalisePhone(phone), password }, auth: false, org: org.trim() });
+          ? await api<LoginOut>("admin", "/auth/otp/verify", { body: { phone: normalisePhone(phone), otp: otp.trim() }, auth: false, org: chosen })
+          : await api<LoginOut>("admin", "/auth/login", { body: { phone: normalisePhone(phone), password }, auth: false, org: chosen });
       await finish(out);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      failed(err);
     } finally {
       setBusy(false);
     }
@@ -108,6 +135,7 @@ function AdminLoginForm() {
         onChange={(v) => {
           setMode(v);
           setError(null);
+          setCompanies(null);
         }}
         items={[
           { value: "otp", label: "OTP" },
@@ -126,13 +154,30 @@ function AdminLoginForm() {
             onChange={(e) => {
               setPhone(e.target.value);
               setSent(false);
+              setOrg("");
+              setCompanies(null);
             }}
             required
           />
         </Field>
-        <Field label="Organization code" hint="Only if RealFunnel gave you one. Leave empty otherwise.">
-          <Input value={org} onChange={(e) => setOrg(e.target.value.toLowerCase())} placeholder="e.g. skyline-builders" autoCapitalize="none" />
-        </Field>
+        {companies && (
+          <div className="rounded-xl border border-line bg-ice/60 p-3">
+            <p className="mb-2 text-sm font-semibold text-navy">This number works with more than one builder. Which one?</p>
+            <div className="space-y-2">
+              {companies.map((c) => (
+                <button
+                  key={c.slug}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => choose(c.slug)}
+                  className="w-full rounded-lg border border-line bg-white px-3 py-2 text-left text-sm font-medium text-ink hover:border-royal hover:text-royal disabled:opacity-60"
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {mode === "otp" && sent && (
           <Field label="OTP" hint={devOtp ? `Development server: the OTP is ${devOtp}` : "Sent by SMS to your number."}>
             <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} required autoFocus />
@@ -147,7 +192,7 @@ function AdminLoginForm() {
           {mode === "otp" ? (sent ? "Verify and log in" : "Send OTP") : "Log in"}
         </Button>
         {mode === "otp" && sent && (
-          <button type="button" className="w-full text-center text-sm font-medium text-royal" onClick={sendOtp}>
+          <button type="button" className="w-full text-center text-sm font-medium text-royal" onClick={() => sendOtp()}>
             Send a new OTP
           </button>
         )}

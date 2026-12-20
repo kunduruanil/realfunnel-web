@@ -86,9 +86,12 @@ export function clearSession(area: Area): void {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** The parsed error body, for answers that carry more than a message (the login's company choice). */
+  body: unknown;
+  constructor(status: number, message: string, body: unknown = null) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -151,7 +154,7 @@ export async function api<T = unknown>(area: Area, path: string, opts: Opts = {}
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/${area}/login?expired=1`);
     }
-    throw new ApiError(res.status, detailOf(data, res.status));
+    throw new ApiError(res.status, detailOf(data, res.status), data);
   }
   return data as T;
 }
