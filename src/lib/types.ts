@@ -129,3 +129,26 @@ export type Org = {
 };
 
 export type Plan = { key: string; label: string; pool_size: number; max_overflow: number; max_connections: number };
+
+/** A brochure, image, document or outside link of a venture (`/admin/ventures/{id}/documents`). */
+export type VentureDoc = {
+  id: number;
+  venture_id: number;
+  name: string;
+  meta: string | null;
+  kind: string;
+  active: boolean;
+  source: "upload" | "client_storage" | "link";
+  url: string | null;
+  content_type: string | null;
+  size_bytes: number | null;
+  uploaded_by: number | null;
+  created_at: string;
+  sent_count: number;
+};
+
+/** The builder's own driver for site-visit pickups (`/admin/drivers`). */
+export type Driver = { id: number; venture_id: number | null; name: string; phone: string; active: boolean; created_at: string };
+
+/** A cab owned by the builder (`/admin/vehicles`). */
+export type Vehicle = { id: number; venture_id: number | null; registration: string; model: string | null; seats: number; active: boolean; created_at: string };

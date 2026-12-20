@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Megaphone, GitBranch, Building2, Users, Landmark, ScrollText, UserCircle } from "lucide-react";
+import { LayoutDashboard, Megaphone, GitBranch, Building2, Users, Landmark, ScrollText, UserCircle, FileText, Car } from "lucide-react";
 import { Shell, NavGroup } from "@/components/Shell";
 import { useApi } from "@/lib/api";
 import { titleCase } from "@/lib/format";
@@ -22,6 +22,8 @@ const nav = (ventures?: number): NavGroup[] => [
     title: "Enterprise setup",
     items: [
       { href: "/admin/ventures", label: "Ventures & Inventory", icon: Building2, tag: ventures === undefined ? undefined : String(ventures) },
+      { href: "/admin/brochures", label: "Brochures & Media", icon: FileText },
+      { href: "/admin/fleet", label: "Cabs & Drivers", icon: Car },
       { href: "/admin/users", label: "Sales Team & Access", icon: Users },
       { href: "/admin/clients", label: "Clients & Payments", icon: Landmark },
       { href: "/admin/audit", label: "Audit Log", icon: ScrollText },

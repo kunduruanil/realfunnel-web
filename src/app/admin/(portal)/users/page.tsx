@@ -6,6 +6,7 @@ import { Badge, Button, Card, Drawer, ErrorBox, Field, Input, PageHeader, Select
 import { api, getSession, useApi } from "@/lib/api";
 import { titleCase, when } from "@/lib/format";
 import type { User, Venture } from "@/lib/types";
+import { PHONE_HINT, mobileError, normalizeMobile } from "@/lib/phone";
 
 const ROLE_TONE = { admin: "navy", manager: "blue", sales_rep: "green" } as const;
 
@@ -135,13 +136,17 @@ function UserForm({ user, ventures, onClose, onSaved }: { user: User | null; ven
   const [f, setF] = useState({ name: user?.name ?? "", phone: user?.phone ?? "+91", email: user?.email ?? "", role: user?.role ?? "sales_rep" });
   const [vids, setVids] = useState<number[]>(user?.venture_ids ?? ventures.map((v) => v.id));
   const { busy, run } = useAction();
+  const [touched, setTouched] = useState(false);
+  const phoneError = user ? null : mobileError(f.phone);
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    setTouched(true);
+    if (phoneError) return;
     const r = await run(
       () =>
         user
           ? api("admin", `/admin/users/${user.id}`, { method: "PATCH", body: { name: f.name, role: f.role, venture_ids: vids } })
-          : api("admin", "/admin/users", { body: { name: f.name, phone: f.phone.replace(/\s/g, ""), email: f.email || null, role: f.role, venture_ids: vids } }),
+          : api("admin", "/admin/users", { body: { name: f.name, phone: normalizeMobile(f.phone), email: f.email || null, role: f.role, venture_ids: vids } }),
       user ? "Saved" : `${f.name} added. They can log in with an OTP now.`,
     );
     if (r) onSaved();
@@ -151,8 +156,29 @@ function UserForm({ user, ventures, onClose, onSaved }: { user: User | null; ven
       <Field label="Name">
         <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={2} />
       </Field>
-      <Field label="Mobile number" hint={user ? "To change a number, remove access and add the person again." : "With country code, e.g. +919876512345"}>
-        <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required disabled={!!user} pattern="\+?[\d ]{10,16}" />
+      <Field
+        label="Mobile number"
+        hint={
+          user ? (
+            "To change a number, remove access and add the person again."
+          ) : touched && phoneError ? (
+            <span className="text-red-600">{phoneError}</span>
+          ) : (
+            PHONE_HINT
+          )
+        }
+      >
+        <Input
+          value={f.phone}
+          onChange={(e) => setF({ ...f, phone: e.target.value })}
+          onBlur={() => setTouched(true)}
+          required
+          disabled={!!user}
+          inputMode="tel"
+          maxLength={20}
+          aria-invalid={touched && !!phoneError}
+          className={touched && phoneError ? "border-red-400 focus:border-red-500 focus:ring-red-200" : undefined}
+        />
       </Field>
       {!user && (
         <Field label="Email (optional)">
