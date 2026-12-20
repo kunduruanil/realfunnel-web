@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Building, Settings2, ScrollText } from "lucide-react";
+import { Activity, Building, ScrollText } from "lucide-react";
 import { Shell, NavGroup } from "@/components/Shell";
 
 const NAV: NavGroup[] = [
@@ -8,7 +8,6 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/platform/overview", label: "Overview & Services", icon: Activity },
       { href: "/platform/organizations", label: "Organizations", icon: Building },
-      { href: "/platform/config", label: "Platform Config & Storage", icon: Settings2 },
       { href: "/platform/audit", label: "Platform Audit", icon: ScrollText },
     ],
   },

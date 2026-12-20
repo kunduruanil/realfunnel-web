@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Database, Server, HardDrive, Building, RefreshCw } from "lucide-react";
+import { Database, Server, Building, RefreshCw } from "lucide-react";
 import { Badge, Button, Card, ErrorBox, PageHeader, Spinner, Stat, Table, Td } from "@/components/ui";
 import { StatusBadge } from "@/components/platform/StatusBadge";
 import { useApi } from "@/lib/api";
@@ -12,12 +12,10 @@ type Services = {
   database: { name: string; ok: boolean; migration: string | null };
   services: { key: string; name: string; url: string; ok: boolean; status: number | null; ms: number | null; error: string | null }[];
 };
-type Bucket = { driver: string; bucket: string; exists: boolean; error: string | null; environment: string };
 
 export default function Overview() {
   const svc = useApi<Services>("platform", "/platform/services");
   const orgs = useApi<Org[]>("platform", "/platform/organizations");
-  const bucket = useApi<Bucket>("platform", "/platform/storage");
   const by = (s: Org["status"]) => orgs.data?.filter((o) => o.status === s).length ?? 0;
 
   return (
@@ -25,14 +23,13 @@ export default function Overview() {
       <PageHeader
         module={svc.data ? `Platform · ${svc.data.environment} environment` : "Platform"}
         title="Overview & Services"
-        subtitle="Health of the RealFunnel APIs, the control-plane database and the platform bucket."
+        subtitle="Health of the RealFunnel APIs and the control-plane database."
         actions={
           <Button
             variant="secondary"
             onClick={() => {
               svc.reload();
               orgs.reload();
-              bucket.reload();
             }}
           >
             <RefreshCw className="size-4" /> Refresh
@@ -40,7 +37,7 @@ export default function Overview() {
         }
       />
       <ErrorBox error={svc.error || orgs.error} />
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Stat label="Organizations" value={orgs.data?.length ?? "—"} hint={`${by("active")} active · ${by("suspended")} suspended · ${by("failed")} failed`} icon={<Building className="size-4" />} />
         <Stat
           label="Control-plane database"
@@ -48,13 +45,6 @@ export default function Overview() {
           hint={svc.data ? `${svc.data.database.ok ? "Reachable" : "Not reachable"} · migration ${svc.data.database.migration ?? "none"}` : ""}
           tone={svc.data?.database.ok ? "emerald" : "amber"}
           icon={<Database className="size-4" />}
-        />
-        <Stat
-          label="Platform bucket"
-          value={<span className="text-lg break-all">{bucket.data?.bucket ?? "—"}</span>}
-          hint={bucket.data ? (bucket.data.exists ? `Exists (${bucket.data.driver})` : "Not created yet: open Platform Config") : ""}
-          tone={bucket.data?.exists ? "emerald" : "amber"}
-          icon={<HardDrive className="size-4" />}
         />
         <Stat
           label="APIs up"
@@ -81,7 +71,7 @@ export default function Overview() {
               ))}
             </Table>
           )}
-          <p className="border-t border-line px-4 py-3 text-xs text-muted">Addresses come from Platform Config (crm_api_url, admin_api_url), else the server settings.</p>
+          <p className="border-t border-line px-4 py-3 text-xs text-muted">Addresses come from the Platform API server settings (CRM_API_URL, ADMIN_API_URL).</p>
         </Card>
         <Card title="Latest organizations" actions={<Link className="text-sm font-semibold text-royal" href="/platform/organizations">All</Link>} pad={false}>
           {orgs.loading && !orgs.data ? (
