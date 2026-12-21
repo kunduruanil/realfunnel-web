@@ -9,6 +9,8 @@ One website, two consoles:
 
 The home page (`/`) has a button for each. Next.js 16 (App Router), React 19, Tailwind 4, deployed on Vercel.
 
+The public website for www.realfunnel.org lives in [`website/`](website/README.md) as a separate app and Vercel project.
+
 ## How it talks to the APIs
 
 The browser never calls the APIs directly. It calls this site at `/api/admin/*` and `/api/platform/*`; route handlers

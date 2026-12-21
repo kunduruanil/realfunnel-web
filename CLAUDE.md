@@ -9,6 +9,9 @@ One Next.js 16 site (App Router, React 19, Tailwind 4) on Vercel with two consol
 
 Backend repo: `kunduruanil/realfunnel-crm-api`. When an API changes, update `src/lib/types.ts` and the screen that calls it.
 
+The public website (www.realfunnel.org) is a second Next.js app in `website/`, with its own package.json and its own Vercel
+project (`realfunnel-website`, root directory `website`). It shares no code with the consoles. See `website/README.md`.
+
 ## Conventions
 
 - Browser code calls `api(area, path, opts)` / `useApi` from `src/lib/api.ts`; never call the APIs' hosts directly.
