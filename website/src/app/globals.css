@@ -16,7 +16,10 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  /* Keep this no taller than the sticky header (4.5rem + border). If it is taller, Next.js thinks the top of a
+     new page is hidden and scrolls past the banner on every menu click. Extra space for anchors goes on [id]. */
+  html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+  :where(h2, h3)[id] { scroll-margin-top: 1.5rem; }
   body {
     background: #fff;
     color: var(--color-body);
