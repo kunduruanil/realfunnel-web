@@ -13,7 +13,7 @@ npm run typecheck && npm run lint && npm run build
 
 - `src/app/<page>/page.tsx`: one file per page, with its text, title and description (from the SEO keyword plan sheet).
 - `src/lib/site.ts`: menu, footer, blog list, site address and the list of pages in the sitemap.
-- `src/components/VentureMap.tsx`: the clickable sample layout. `Chat.tsx`: the scripted WhatsApp sample.
+- `src/components/Inventory.tsx`: the clickable plots, apartments and villas (sample units in `src/lib/inventory-samples.ts`). `Chat.tsx`: the scripted WhatsApp sample.
 - `public/downloads/`: the free cost sheet.
 
 A new page needs its folder in `src/app` and its path in `PATHS`. A new blog post also goes in `POSTS`.

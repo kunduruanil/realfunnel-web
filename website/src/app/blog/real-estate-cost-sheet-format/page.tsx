@@ -47,7 +47,7 @@ export default function Page() {
         <li>Give the quote a number and a last valid date.</li>
         <li>Add the EMI and the cash needed up front, because that is what the family will discuss at home.</li>
       </ul>
-      <p>Once your prices change often, separate Excel files become the problem. In RealFunnel the unit&apos;s current price sits in the <Link href="/plot-inventory-software">live inventory</Link>, so everyone quotes from the same figure.</p>
+      <p>Once your prices change often, separate Excel files become the problem. In RealFunnel the unit&apos;s current price sits in the <Link href="/inventory">live inventory</Link>, so everyone quotes from the same figure.</p>
     </Article>
   );
 }

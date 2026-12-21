@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Actions, Cta, Faq, Section } from "@/components/blocks";
 import { Chat } from "@/components/Chat";
 import { JsonLd } from "@/components/JsonLd";
-import { VentureMap } from "@/components/VentureMap";
+import { Inventory } from "@/components/Inventory";
 import { DashboardPicture } from "@/components/visuals";
 import { meta, SITE } from "@/lib/site";
 
@@ -44,11 +44,11 @@ export default function Home() {
           <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[1.5fr_1fr] lg:items-end">
             <h1 className="h-page max-w-[16ch]">Real estate CRM software for builders and developers</h1>
             <div>
-              <p className="text-lg sm:text-xl">Capture every lead, follow up on time, and see which site visits became bookings. Your team works from the phone, on the same live inventory.</p>
+              <p className="text-lg sm:text-xl">Capture every lead, follow up on time, and see which site visits became bookings. Your team works from the phone, on one live inventory of plots, apartments and villas.</p>
               <Actions />
             </div>
           </div>
-          <div className="mt-12"><VentureMap /></div>
+          <div className="mt-12"><Inventory /></div>
         </div>
       </section>
 
@@ -99,8 +99,8 @@ export default function Home() {
         <div className="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line">
           {[
             { t: "Plotted layouts", d: "Size in square yards, facing and road width for every plot, on a live grid.", h: "/plot-inventory-software", l: "Plot inventory software" },
-            { t: "Apartments", d: "Towers, floors and flats. Add a whole tower as a range, then change prices in bulk with a preview.", h: "/builder-crm", l: "CRM for developers" },
-            { t: "Villas", d: "Land area and built-up area together, priced per square foot of built-up area.", h: "/builder-crm", l: "Builder CRM" },
+            { t: "Apartments", d: "Towers, floors and flats. Add a whole tower as a range, then change prices in bulk with a preview.", h: "/inventory", l: "Apartment inventory" },
+            { t: "Villas", d: "Land area and built-up area together, priced per square foot of built-up area.", h: "/inventory", l: "Villa inventory" },
           ].map((x) => (
             <div key={x.t} className="border-b border-line py-7 last:border-0 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0">
               <h3 className="text-2xl">{x.t}</h3>

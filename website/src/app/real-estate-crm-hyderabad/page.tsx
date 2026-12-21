@@ -9,11 +9,12 @@ export default function Page() {
   return (
     <>
       <Breadcrumb path="/real-estate-crm-hyderabad" name="Real estate CRM in Hyderabad" />
-      <PageHero title="Real estate CRM for Hyderabad builders" lead="RealFunnel is built in Hyderabad, and this is where we are launching. We come to your office or your site, not only to a video call." second={{ href: "/plot-inventory-software", label: "See plot inventory" }}>
+      <PageHero title="Real estate CRM for Hyderabad builders" lead="RealFunnel is built in Hyderabad, and this is where we are launching. We come to your office or your site, not only to a video call." second={{ href: "/inventory", label: "See live inventory" }}>
         <TowerPicture />
       </PageHero>
       <Section title="Made for how property sells here">
         <Rows items={[
+          { t: "Towers and villa communities", d: <>Flats by tower and floor, villas with land and built-up area, all on the same <Link className="link" href="/inventory">live inventory</Link>.</> },
           { t: "Plots in square yards", d: <>Open-plot ventures are a large part of this market. Size, facing and road width are fields in the CRM, not notes. See <Link className="link" href="/plot-inventory-software">plot inventory management</Link>.</> },
           { t: "Approvals up front", d: "Buyers ask about HMDA or DTCP approval and TG-RERA registration before price. Keep the papers on the project, ready to send." },
           { t: "Long drives to site", d: "A visit to Shankarpally or Shadnagar takes half a day. Pickups, drivers and WhatsApp updates help make sure the buyer arrives." },
@@ -25,7 +26,7 @@ export default function Page() {
         { q: "Can we meet in person?", a: "Yes. Tell us your office or site location in the demo form and we'll fix a visit." },
         { q: "Do you cover the rest of Telangana and Andhra Pradesh?", a: "The software works anywhere in India. We visit in person in and around Hyderabad, and support other places by phone and video." },
       ]} />
-      <Cta title="Meet us in Hyderabad" text="Pick a day. We'll bring the app with a sample layout, or with your own if you send the plot list first." />
+      <Cta title="Meet us in Hyderabad" text="Pick a day. We'll bring the app with a sample project, or with your own if you send the unit list first." />
     </>
   );
 }

@@ -17,9 +17,9 @@ export default function Page() {
           items={[
             { t: "Collects leads by itself", d: "Connect Meta Ads, Instagram, Google Ads, WhatsApp and property portals. Each account is mapped to a project, so a lead arrives already knowing which project it is for." },
             { t: "Gives each lead an owner", d: "Set rules by source, project, property type or budget. A lead goes to one rep or rotates through a team, and you can test a rule before it goes live." },
-            { t: "Keeps inventory honest", d: <>Every unit is available, held or sold, and everyone sees the same status. Plotted developers can read more on <Link className="link" href="/plot-inventory-software">plot inventory management</Link>.</> },
+            { t: "Keeps inventory honest", d: <>Every unit is available, held or sold, and everyone sees the same status. See how it works for <Link className="link" href="/inventory">plots, apartments and villas</Link>.</> },
             { t: "Holds units for 48 hours", d: "A rep holds the unit from the phone and sends a Razorpay link for the token. If it isn't paid in time, the unit opens again without anyone chasing it." },
-            { t: "Changes prices safely", d: "Raise one tower by 2%, or set a new rate for all east-facing plots. You see the effect before you save, and held or sold units keep their price." },
+            { t: "Changes prices safely", d: "Raise one tower by 2%, or set a new rate for all east-facing villas. You see the effect before you save, and held or sold units keep their price." },
             { t: "Shares brochures and layouts", d: "Upload PDFs, photos and videos once per project. Reps send the current version from the app." },
           ]}
         />

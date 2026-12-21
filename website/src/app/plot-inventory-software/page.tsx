@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Actions, Breadcrumb, Cta, Faq, Section, Steps } from "@/components/blocks";
-import { VentureMap } from "@/components/VentureMap";
+import { Inventory } from "@/components/Inventory";
 import { meta } from "@/lib/site";
 
 export const metadata = meta("/plot-inventory-software", "Plot Inventory Management Software | RealFunnel", "See every plot as available, held or sold on a live grid. Hold units from the field and stop double bookings across your layouts.");
@@ -14,7 +14,7 @@ export default function Page() {
           <h1 className="h-page max-w-[20ch]">Plot inventory management software for layout developers</h1>
           <p className="mt-6 max-w-[60ch] text-lg sm:text-xl">Two reps, one Sunday, the same corner plot. A live plot inventory ends that problem: when one rep holds it, the other sees it immediately.</p>
           <Actions />
-          <div className="mt-12"><VentureMap /></div>
+          <div className="mt-12"><Inventory only="plots" /></div>
         </div>
       </section>
       <Section title="From a layout file to a live plot grid">
@@ -39,6 +39,7 @@ export default function Page() {
         </div>
       </Section>
       <Section title="Buyers check approvals first" lead={<>Upload the layout approval, RERA certificate and brochure once. Reps share them from the app, and the <Link className="link" href="/whatsapp-ai">WhatsApp assistant</Link> can answer approval questions from the same files.</>} />
+      <Section tone="frost" title="Selling apartments or villas too?" lead={<>The same app handles them. See <Link className="link" href="/inventory">inventory for plots, apartments and villas</Link>.</>} />
       <Faq items={[
         { q: "Can I manage more than one layout?", a: "Yes. Each venture has its own plots, prices, documents and team access." },
         { q: "How does it stop double booking?", a: "A unit has one status at a time. When it is held or sold, no other rep can hold it, and the change shows for everyone." },

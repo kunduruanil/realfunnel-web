@@ -26,7 +26,7 @@ export function DashboardPicture() {
     <div className="min-w-0">
       <div className={`${frame} rounded-lg`}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <p className="font-display text-lg font-bold">Green Valley</p>
+          <p className="font-display text-lg font-bold">All projects</p>
           <p className="text-sm text-body">Last 30 days</p>
         </div>
         <dl className="grid grid-cols-2 border-b border-line sm:grid-cols-4">
@@ -87,8 +87,8 @@ export function VisitPicture() {
   return (
     <div className="min-w-0">
       <div className={`${frame} mx-auto max-w-md rounded-lg p-6`}>
-        <p className="font-display text-lg font-bold">Vikram M., Plot 16</p>
-        <p className="text-[0.95rem] text-body">Green Valley, 200 sq yd</p>
+        <p className="font-display text-lg font-bold">Vikram M., Flat A-304</p>
+        <p className="text-[0.95rem] text-body">Lakeview Heights, 2 BHK</p>
         <ol className="mt-5">
           {steps.map(([t, d, done], i) => (
             <li key={t} className="relative flex gap-4 pb-5 last:pb-0">

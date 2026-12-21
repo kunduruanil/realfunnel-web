@@ -9,7 +9,7 @@ export default function Page() {
     <>
       <Breadcrumb path="/whatsapp-ai" name="WhatsApp chatbot for real estate" />
       <PageHero title="WhatsApp chatbot for real estate builders" lead="Most property buyers write on WhatsApp, often after office hours. The RealFunnel assistant replies with facts from your own project files, then books the visit or calls in a person.">
-        <Chat />
+        <Chat kind="villas" />
       </PageHero>
       <div className="bg-ice"><p className="wrap py-4 font-medium text-navy">The assistant is in early access, in English. Pilot builders get it first.</p></div>
       <Section title="What happens when a buyer writes">
