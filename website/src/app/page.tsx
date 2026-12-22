@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Actions, Cta, Faq, Section } from "@/components/blocks";
 import { Chat } from "@/components/Chat";
 import { JsonLd } from "@/components/JsonLd";
-import { VentureMap } from "@/components/VentureMap";
-import { DashboardPicture } from "@/components/visuals";
+import { Inventory } from "@/components/Inventory";
+import { MapPin, ShieldCheck, Smartphone } from "lucide-react";
+import { DashboardPicture, PhonePicture } from "@/components/visuals";
+import { TESTIMONIALS } from "@/lib/proof";
 import { meta, SITE } from "@/lib/site";
 
 export const metadata = meta(
@@ -30,6 +32,19 @@ const STAGES = [
   },
 ];
 
+const TRUST = [
+  { icon: MapPin, text: "Built in Hyderabad for Indian builders" },
+  { icon: Smartphone, text: "Android app for sales reps" },
+  { icon: ShieldCheck, text: "A separate database for each builder" },
+];
+
+// What the system does by design. These are product rules, not customer results.
+const RULES = [
+  { big: "0", unit: "double bookings", text: "A held unit is locked for every rep at the same moment, so two people can't promise it." },
+  { big: "48", unit: "hour holds", text: "A hold opens again by itself if the token isn't paid, so units don't sit blocked." },
+  { big: "1", unit: "inbox for every lead", text: "Meta, Google, WhatsApp and the property portals arrive in the same list, already assigned." },
+];
+
 const ROLES = [
   { who: "Managing director", ask: "What did last month's ad money bring?", get: "Leads by source, conversion, units sold and sold value for each project, on one screen." },
   { who: "Sales head", ask: "Who didn't follow up this week?", get: "A leaderboard with leads, visits done, holds and closures for every rep." },
@@ -44,11 +59,14 @@ export default function Home() {
           <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[1.5fr_1fr] lg:items-end">
             <h1 className="h-page max-w-[16ch]">Real estate CRM software for builders and developers</h1>
             <div>
-              <p className="text-lg sm:text-xl">Capture every lead, follow up on time, and see which site visits became bookings. Your team works from the phone, on the same live inventory.</p>
+              <p className="text-lg sm:text-xl">Capture every lead, follow up on time, and see which site visits became bookings. Your team works from the phone, on one live inventory of plots, apartments and villas.</p>
               <Actions />
+              <ul aria-label="About RealFunnel" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[0.92rem] font-medium text-[#33445c]">
+                {TRUST.map((t) => <li key={t.text} className="flex items-center gap-1.5"><t.icon className="size-4 text-emerald-700" aria-hidden="true" />{t.text}</li>)}
+              </ul>
             </div>
           </div>
-          <div className="mt-12"><VentureMap /></div>
+          <div className="mt-12"><Inventory /></div>
         </div>
       </section>
 
@@ -66,7 +84,26 @@ export default function Home() {
         </div>
       </section>
 
-      <Section tone="frost" title="The numbers a builder asks for on Monday morning">
+      <Section tone="frost">
+        <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+          <div>
+            <h2 className="h-section max-w-[18ch]">Your reps work from their phones</h2>
+            <p className="mt-5 max-w-[52ch] text-lg">Each morning a rep opens the app and sees the day: visits to attend, calls to return, cost sheets to send. One tap calls the buyer or opens WhatsApp, and the outcome goes on the lead.</p>
+            <dl className="mt-8 space-y-5">
+              {[
+                ["Reminders that come to them", "Follow-ups and visits show up on time, so nothing depends on a rep's memory."],
+                ["Notes in a few taps", "After a call the rep picks the outcome and the next step. The manager sees it at once."],
+                ["No laptop needed", "Everything a rep does, from holding a unit to booking a cab, works on the phone."],
+              ].map(([t, d]) => (
+                <div key={t} className="border-l-4 border-emerald pl-5"><dt className="font-display text-xl font-bold tracking-tight text-navy">{t}</dt><dd className="mt-1">{d}</dd></div>
+              ))}
+            </dl>
+          </div>
+          <PhonePicture />
+        </div>
+      </Section>
+
+      <Section title="The numbers a builder asks for on Monday morning">
         <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <DashboardPicture />
           <dl className="space-y-8">
@@ -99,8 +136,8 @@ export default function Home() {
         <div className="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line">
           {[
             { t: "Plotted layouts", d: "Size in square yards, facing and road width for every plot, on a live grid.", h: "/plot-inventory-software", l: "Plot inventory software" },
-            { t: "Apartments", d: "Towers, floors and flats. Add a whole tower as a range, then change prices in bulk with a preview.", h: "/builder-crm", l: "CRM for developers" },
-            { t: "Villas", d: "Land area and built-up area together, priced per square foot of built-up area.", h: "/builder-crm", l: "Builder CRM" },
+            { t: "Apartments", d: "Towers, floors and flats. Add a whole tower as a range, then change prices in bulk with a preview.", h: "/inventory", l: "Apartment inventory" },
+            { t: "Villas", d: "Land area and built-up area together, priced per square foot of built-up area.", h: "/inventory", l: "Villa inventory" },
           ].map((x) => (
             <div key={x.t} className="border-b border-line py-7 last:border-0 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0">
               <h3 className="text-2xl">{x.t}</h3>
@@ -109,6 +146,29 @@ export default function Home() {
             </div>
           ))}
         </div>
+      </Section>
+
+      <Section tone="frost" title="Built so the basics can't go wrong">
+        <dl className="grid gap-x-10 gap-y-8 border-t border-line pt-8 md:grid-cols-3">
+          {RULES.map((r) => (
+            <div key={r.unit}>
+              <dt className="flex items-baseline gap-2 text-navy"><span className="font-display text-5xl font-bold tracking-tight">{r.big}</span><span className="font-display text-xl font-bold">{r.unit}</span></dt>
+              <dd className="mt-2 max-w-[38ch]">{r.text}</dd>
+            </div>
+          ))}
+        </dl>
+        {TESTIMONIALS.length > 0 && (
+          <ul className="mt-14 grid gap-6 md:grid-cols-2">
+            {TESTIMONIALS.map((t) => (
+              <li key={t.name}>
+                <figure className="h-full border-l-4 border-royal bg-white p-6">
+                  <blockquote className="font-display text-xl font-semibold leading-snug tracking-tight text-navy">“{t.quote}”</blockquote>
+                  <figcaption className="mt-4"><span className="font-semibold text-navy">{t.name}</span>, {t.role}, {t.company}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Faq

@@ -24,7 +24,7 @@ export default function Page() {
       <Section tone="frost">
         <div className="grid gap-12 md:grid-cols-2">
           <div><h2 className="text-3xl">Choose Sell.do if</h2><ul className="mt-4 list-disc space-y-2 pl-5"><li>you need collections, channel partner payouts or call analysis today</li><li>you run very large launches with thousands of buyers at once</li><li>a long list of reference customers matters most to you</li></ul></div>
-          <div><h2 className="text-3xl">Choose RealFunnel if</h2><ul className="mt-4 list-disc space-y-2 pl-5"><li>your team dropped a CRM before because it was too much</li><li>you sell plots and want a live layout on the phone</li><li>you want to work directly with the people building the product</li></ul></div>
+          <div><h2 className="text-3xl">Choose RealFunnel if</h2><ul className="mt-4 list-disc space-y-2 pl-5"><li>your team dropped a CRM before because it was too much</li><li>you want live plots, flats and villas on every rep&apos;s phone</li><li>you want to work directly with the people building the product</li></ul></div>
         </div>
       </Section>
       <Faq items={[

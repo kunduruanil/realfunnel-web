@@ -14,7 +14,7 @@ const ROWS: [string, string | boolean, string | boolean, string | boolean][] = [
   ["Active projects", "Up to 3", "Up to 6", "Unlimited"],
   ["Phone app for reps and web console", true, true, true],
   ["Meta, Google, WhatsApp and portal leads", true, true, true],
-  ["Live inventory and 48-hour holds", true, true, true],
+  ["Live plots, apartments and villas, with holds", true, true, true],
   ["Site visits, cabs and drivers", true, true, true],
   ["Dashboard and team leaderboard", true, true, true],
   ["Your own database", true, true, true],

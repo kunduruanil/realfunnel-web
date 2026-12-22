@@ -9,13 +9,15 @@ export default function Page() {
       <Breadcrumb path="/privacy-policy" name="Privacy policy" />
       <h1 className="h-page">Privacy policy</h1>
       <div className="prose mt-8 max-w-[46rem]">
-        <p>Last updated 21 December 2026. In this policy &ldquo;we&rdquo; means RealFunnel, based in Hyderabad, India.</p>
+        <p>Last updated 22 December 2026. In this policy &ldquo;we&rdquo; means RealFunnel, based in Hyderabad, India.</p>
         <h2>Two kinds of data</h2>
         <p><strong>Website visitors.</strong> When you ask for a demo or write to us, we decide how your details are used, as described here.</p>
         <p><strong>Buyers in a builder&apos;s CRM.</strong> Builders use RealFunnel to manage their own enquiries. The builder decides why that data is collected. We process it for the builder, on their instructions. If you are a property buyer, please contact the builder first. We will help them answer you.</p>
         <h2>What we collect on this website</h2>
         <ul>
           <li>Details you give in the demo form: name, company, phone, email if you add it, number of projects, team size and your message.</li>
+          <li>If you choose &ldquo;Continue with Google&rdquo; on our site: your name, email address and Google account ID, which Google shares with us. We don&apos;t get your password or anything else from your Google account.</li>
+          <li>A WhatsApp number and email, if you leave them in the small card that offers a walkthrough. We use them only to arrange that walkthrough or a demo.</li>
           <li>Basic technical data our hosting provider records to run and protect the site, such as IP address and browser type.</li>
           <li>Visitor statistics, if analytics is switched on. These use cookies to count visits and show which pages are read.</li>
         </ul>

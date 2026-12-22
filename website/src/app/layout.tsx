@@ -6,6 +6,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
+import { LeadCapture } from "@/components/LeadCapture";
 import { EMAIL, SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,12 +21,13 @@ const GA = process.env.NEXT_PUBLIC_GA_ID;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" data-scroll-behavior="smooth">
       <body>
         <a href="#main" className="btn btn-primary fixed left-4 top-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <LeadCapture />
         <JsonLd
           data={{
             "@context": "https://schema.org",

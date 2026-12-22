@@ -7,7 +7,7 @@ export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
 export const NAV = [
   { href: "/builder-crm", label: "Builder CRM" },
-  { href: "/plot-inventory-software", label: "Plot inventory" },
+  { href: "/inventory", label: "Inventory" },
   { href: "/whatsapp-ai", label: "WhatsApp assistant" },
   { href: "/site-visits", label: "Site visits" },
   { href: "/pricing", label: "Pricing" },
@@ -18,7 +18,9 @@ export const FOOTER = [
   {
     title: "Product",
     links: [
-      ...NAV.slice(0, 5),
+      ...NAV.slice(0, 2),
+      { href: "/plot-inventory-software", label: "Plot inventory software" },
+      ...NAV.slice(2, 5),
       { href: "/integrations-security", label: "Integrations and security" },
       { href: "/live-ai-demo", label: "Try the WhatsApp bot" },
     ],
@@ -69,7 +71,7 @@ export const POSTS = [
 ];
 
 export const PATHS = [
-  "/", "/builder-crm", "/plot-inventory-software", "/whatsapp-ai", "/site-visits", "/pricing", "/real-estate-crm-hyderabad",
+  "/", "/builder-crm", "/inventory", "/plot-inventory-software", "/whatsapp-ai", "/site-visits", "/pricing", "/real-estate-crm-hyderabad",
   "/sell-do-alternative", "/leadrat-alternative", "/integrations-security", "/live-ai-demo", "/contact-quote", "/about-us",
   "/blog", ...POSTS.map((p) => `/blog/${p.slug}`), "/privacy-policy", "/terms-of-service",
 ];
