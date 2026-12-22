@@ -1,3 +1,5 @@
+import { Car, FileText, MessageCircle, Phone } from "lucide-react";
+
 /** Small product pictures drawn in code. All names and numbers in them are sample data. */
 
 const frame = "bg-white text-navy shadow-[0_24px_60px_-34px_rgb(11_43_91/0.6)] ring-1 ring-line";
@@ -101,5 +103,53 @@ export function VisitPicture() {
       </div>
       <Sample />
     </div>
+  );
+}
+
+const TASKS = [
+  { when: "11:00 AM", what: "Site visit with Rahul Sharma", note: "Lakeview Heights, Flat A-304. Cab booked.", icon: Car, call: true, chat: true },
+  { when: "Due now", what: "Send Plot 16 cost sheet", note: "Priya Reddy, Green Valley", icon: FileText, call: false, chat: true, urgent: true },
+  { when: "12:30 PM", what: "Call back Anand K.", note: "Asked about home loan options", icon: Phone, call: true, chat: false },
+  { when: "4:30 PM", what: "Follow up on Villa 12", note: "Meena Rao, Palm Meadows", icon: MessageCircle, call: true, chat: true },
+];
+
+/** What a sales rep sees in the phone app in the morning. Sample data. */
+export function PhonePicture() {
+  return (
+    <figure className="mx-auto w-full max-w-[19.5rem]">
+      <div className="rounded-[2.6rem] bg-navy-900 p-2.5 shadow-[0_30px_70px_-30px_rgb(11_43_91/0.7)]">
+        <div className="overflow-hidden rounded-[2.1rem] bg-frost text-navy" role="img" aria-label="Sample phone screen: a sales rep's tasks for today with call and WhatsApp buttons">
+          <div className="flex items-center justify-between px-6 pb-1 pt-3 text-xs font-semibold" aria-hidden="true">
+            <span>9:41</span><span className="h-5 w-20 rounded-full bg-navy-900" /><span>4G</span>
+          </div>
+          <div className="px-4 pb-5 pt-2" aria-hidden="true">
+            <p className="text-xs font-medium text-[#33445c]">Tuesday</p>
+            <div className="flex items-baseline justify-between">
+              <p className="font-display text-2xl font-bold tracking-tight">Today</p>
+              <p className="text-xs font-semibold text-royal-700">4 tasks</p>
+            </div>
+            <ul className="mt-3 space-y-2.5">
+              {TASKS.map((t) => (
+                <li key={t.what} className={`rounded-xl bg-white p-3 ring-1 ${t.urgent ? "ring-royal/40" : "ring-line"}`}>
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-ice text-royal-700"><t.icon className="size-3.5" /></span>
+                    <div className="min-w-0">
+                      <p className={`text-[0.7rem] font-semibold ${t.urgent ? "text-royal-700" : "text-[#33445c]"}`}>{t.when}</p>
+                      <p className="text-[0.85rem] font-semibold leading-tight">{t.what}</p>
+                      <p className="mt-0.5 text-[0.72rem] leading-snug text-[#33445c]">{t.note}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex gap-2 pl-[2.4rem]">
+                    {t.call && <span className="flex items-center gap-1 rounded-md bg-royal px-2.5 py-1 text-[0.72rem] font-semibold text-white"><Phone className="size-3" />Call</span>}
+                    {t.chat && <span className="flex items-center gap-1 rounded-md bg-emerald px-2.5 py-1 text-[0.72rem] font-semibold text-navy-900"><MessageCircle className="size-3" />WhatsApp</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+      <figcaption><Sample /></figcaption>
+    </figure>
   );
 }

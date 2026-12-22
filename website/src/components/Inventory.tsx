@@ -26,10 +26,14 @@ export function Inventory({ only, first = "plots" }: { only?: Kind; first?: Kind
   const noun = p.unit.toLowerCase();
   const select = (x: string) => setChosen({ ...chosen, [kind]: x });
 
+  // Tells the WhatsApp card (LeadCapture) that the visitor is interested.
+  const interested = () => window.dispatchEvent(new Event("rf:intent"));
+
   function hold() {
     const until = new Date(Date.now() + 48 * 3600 * 1000).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     setStatus({ ...status, [id]: "held" });
     setMine({ ...mine, [id]: until });
+    interested();
   }
   function release() {
     setStatus({ ...status, [id]: "available" });
@@ -38,31 +42,33 @@ export function Inventory({ only, first = "plots" }: { only?: Kind; first?: Kind
 
   return (
     <div>
-      {!only && (
-        <div role="group" aria-label="Kind of project" className="mb-5 flex w-full border-b border-[#b9cbe0]">
-          {PROJECTS.map((x) => (
-            <button
-              key={x.kind}
-              type="button"
-              aria-pressed={x.kind === kind}
-              onClick={() => setKind(x.kind)}
-              className="-mb-px min-h-12 border-b-[3px] border-transparent px-3 font-display text-lg font-bold tracking-tight text-body first:pl-0 hover:text-navy aria-pressed:border-royal aria-pressed:text-navy sm:px-6 sm:text-xl"
-            >
-              {x.tab}
-            </button>
+      <div className={`mb-5 flex flex-wrap items-end justify-between gap-x-6 ${only ? "" : "sm:border-b sm:border-[#b9cbe0]"}`}>
+        {!only && (
+          <div role="group" aria-label="Kind of project" className="flex w-full border-b border-[#b9cbe0] sm:w-auto sm:border-0">
+            {PROJECTS.map((x) => (
+              <button
+                key={x.kind}
+                type="button"
+                aria-pressed={x.kind === kind}
+                onClick={() => { if (x.kind !== kind) { setKind(x.kind); interested(); } }}
+                className="-mb-px min-h-12 border-b-[3px] border-transparent px-3 font-display text-lg font-bold tracking-tight text-body first:pl-0 hover:text-navy aria-pressed:border-royal aria-pressed:text-navy sm:px-6 sm:text-xl"
+              >
+                {x.tab}
+              </button>
+            ))}
+          </div>
+        )}
+        <ul aria-label="Colour key" className="flex flex-wrap gap-x-5 gap-y-1 pt-3 text-[0.95rem] font-medium text-navy sm:pb-3.5">
+          {(Object.keys(FILL) as Status[]).map((k) => (
+            <li key={k} className="flex items-center gap-2"><span className="size-3.5 rounded-[3px] ring-1 ring-navy/10" style={{ background: FILL[k] }} />{LABEL[k]}</li>
           ))}
-        </div>
-      )}
+        </ul>
+      </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_19rem] lg:items-end">
         <div>
           <Sheet key={`${kind}w`} d={p.wide} prefix="w" label={p} className="hidden sm:block" of={of} chosen={id} onSelect={select} />
           <Sheet key={`${kind}t`} d={p.tall} prefix="t" label={p} className="sm:hidden" of={of} chosen={id} onSelect={select} />
-          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[0.95rem] text-navy">
-            {(Object.keys(FILL) as Status[]).map((k) => (
-              <li key={k} className="flex items-center gap-2"><span className="size-3.5 rounded-[3px]" style={{ background: FILL[k] }} />{LABEL[k]}</li>
-            ))}
-            <li className="text-body">{p.name}, a sample project. Pick a {noun} and hold it.</li>
-          </ul>
+          <p className="mt-3 text-[0.95rem] text-[#3b4b63]">{p.name}, a sample project. Pick a {noun} and hold it.</p>
         </div>
 
         <div className="border-t-4 border-navy bg-white p-5 shadow-[0_18px_40px_-24px_rgb(11_43_91/0.55)]" aria-live="polite">
@@ -72,14 +78,14 @@ export function Inventory({ only, first = "plots" }: { only?: Kind; first?: Kind
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-[0.95rem]">
             {[...u.facts, ["Price", u.price]].map(([k, v]) => (
-              <div key={k} className="contents"><dt>{k}</dt><dd className="text-right font-medium text-navy">{v}</dd></div>
+              <div key={k} className="contents"><dt className="text-[#33445c]">{k}</dt><dd className="text-right font-semibold text-navy">{v}</dd></div>
             ))}
           </dl>
           <div className="mt-4 min-h-[6.75rem]">
             {s === "available" && (
               <>
                 <button type="button" onClick={hold} className="btn btn-primary w-full">Hold for 48 hours</button>
-                <p className="mt-2 text-sm">The buyer pays the token by Razorpay link.</p>
+                <p className="mt-2 text-sm text-[#33445c]">The buyer pays the token by Razorpay link.</p>
               </>
             )}
             {s === "held" && mine[id] && (

@@ -16,6 +16,9 @@ npm run typecheck && npm run lint && npm run build
 - `src/components/Inventory.tsx`: the clickable plots, apartments and villas (sample units in `src/lib/inventory-samples.ts`). `Chat.tsx`: the scripted WhatsApp sample.
 - `public/downloads/`: the free cost sheet.
 
+- `src/components/LeadCapture.tsx`: Google One Tap and the WhatsApp card. How it works and the API contract: `docs/LEADS.md`.
+- `src/lib/proof.ts`: customer quotes for the home page. Empty until you have real ones with permission; the quote cards stay hidden until then.
+
 A new page needs its folder in `src/app` and its path in `PATHS`. A new blog post also goes in `POSTS`.
 
 ## Settings (Vercel → realfunnel-website → Environment Variables)
