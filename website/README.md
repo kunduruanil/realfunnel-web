@@ -61,9 +61,14 @@ Without a token the page still loads and says the assistant isn't set up.
 **Smoke test:** put the key in `website/.env.local` (git ignores it), then `npm run test:bedrock`. It never prints the token, and it reports which
 model IDs work, including whether a model needs an `au.`, `apac.` or `global.` prefix in ap-southeast-2.
 
-**Your own avatar:** export a GLB with the ARKit and Oculus viseme blend shapes (Mixamo-compatible skeleton), compress it with
-`npx gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify false`,
-save it as `public/avatars/<name>.glb`, and change `AVATAR_URL` in `AvatarChat.tsx` (and `body` to `"M"` for a male avatar).
+**Your own avatar:** export a GLB with the ARKit and Oculus viseme blend shapes and a Mixamo-compatible skeleton (Avaturn type 2, or Blender with MPFB2),
+compress it with `npx gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify false`,
+save it in `public/avatars/`, and set `NEXT_PUBLIC_AVATAR_URL=/avatars/<name>.glb` (plus `NEXT_PUBLIC_AVATAR_BODY=M` for a male body) in Vercel, then redeploy.
+No code change. The current avatar is the CC0 MPFB model recoloured by `scripts/avatar/restyle-mpfb.mjs` (dark hair, Indian skin tone, navy top).
+
+**Voice:** speech recognition listens in Indian English (`en-IN`). The browser voice picks the best Indian English voice on the device
+(Edge on Windows has natural ones such as Neerja; Android and Chrome usually have one too), and visitors can choose another from the
+Voice menu. The Kokoro natural voice has no Indian accent, so it is labelled as a US voice and stays optional.
 
 **Cost and abuse:** replies are capped at about 260 tokens, questions at 600 characters, history at 12 turns, and each visitor IP at
 30 questions per 10 minutes per server instance. For a hard cap, add a budget alarm in AWS.
