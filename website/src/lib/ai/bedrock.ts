@@ -53,26 +53,49 @@ function runtime() {
   return client;
 }
 
+// In ap-southeast-2 most models can only be called through a cross-region inference profile, whose ID is the model ID
+// with a prefix. If the plain ID is refused, try the prefixes in this order and remember the one that worked.
+const PROFILE_PREFIXES = ["au.", "apac.", "global."];
+const resolved = new Map<string, string>();
+
+function candidates(model: string) {
+  const known = resolved.get(model);
+  if (known) return [known];
+  const base = model.replace(/^(au|apac|global|us|eu|jp|ca|us-gov)\./, "");
+  return [...new Set([model, ...PROFILE_PREFIXES.map((p) => p + base)])];
+}
+
+/** True when Bedrock says "use an inference profile" or doesn't know this ID, so another prefix may work. */
+function wrongId(e: unknown) {
+  const msg = String((e as { message?: string })?.message ?? "");
+  return /on-demand throughput|inference profile|model identifier is invalid|ResourceNotFound|not found/i.test(msg) ||
+    (e as { name?: string })?.name === "ResourceNotFoundException";
+}
+
 /** Streams the reply, trying each model in turn. Throws only if every model failed before saying anything. */
 export async function* streamReply(system: string, turns: ChatTurn[], opts: { complex: boolean; signal: AbortSignal }): AsyncGenerator<StreamEvent> {
   const errors: string[] = [];
+  const run = process.env.BEDROCK_TRANSPORT === "mantle" ? mantle : converse;
   for (const model of modelChain(opts.complex)) {
-    let started = false;
-    try {
-      const run = process.env.BEDROCK_TRANSPORT === "mantle" ? mantle : converse;
-      for await (const text of run(model, system, turns, opts.signal)) {
-        if (!started) { started = true; yield { type: "model", model }; }
-        yield { type: "text", text };
+    for (const id of process.env.BEDROCK_TRANSPORT === "mantle" ? [model] : candidates(model)) {
+      let started = false;
+      try {
+        for await (const text of run(id, system, turns, opts.signal)) {
+          if (!started) { started = true; resolved.set(model, id); yield { type: "model", model: id }; }
+          yield { type: "text", text };
+        }
+        if (started) return;
+        errors.push(`${id}: empty reply`);
+        break;
+      } catch (e) {
+        if (opts.signal.aborted || started) return; // visitor left, or keep what was already said
+        console.error(`avatar-chat model failed ${id}: ${describe(e)}`);
+        errors.push(id);
+        if (!wrongId(e)) break; // a real error (throttling, timeout): move on to the next model
       }
-      if (started) return;
-      errors.push(`${model}: empty reply`);
-    } catch (e) {
-      if (opts.signal.aborted) return;
-      if (started) return; // keep what was already said
-      errors.push(`${model}: ${describe(e)}`);
     }
   }
-  throw new Error(`All models failed. ${errors.join(" | ")}`);
+  throw new Error(`All models failed: ${errors.join(", ")}`);
 }
 
 /** Error name and message only; never the request, so the token cannot leak into logs. */
