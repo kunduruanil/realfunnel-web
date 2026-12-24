@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { LeadCapture } from "@/components/LeadCapture";
+import { AssistantLoader } from "@/components/avatar/AssistantLoader";
 import { EMAIL, SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main id="main">{children}</main>
         <Footer />
         <LeadCapture />
+        <AssistantLoader />
         <JsonLd
           data={{
             "@context": "https://schema.org",

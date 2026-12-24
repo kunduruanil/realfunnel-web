@@ -44,6 +44,7 @@ export function LeadCapture() {
   const path = usePathname();
   const quiet = QUIET.some((p) => path.startsWith(p));
   const [card, setCard] = useState<Opened | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const tapOpen = useRef(false);
 
   const open = useCallback((o: Opened) => {
@@ -64,6 +65,13 @@ export function LeadCapture() {
     window.addEventListener("rf:intent", intent);
     return () => { clearInterval(tick); window.removeEventListener("rf:intent", intent); };
   }, [quiet, open]);
+
+  // The "Talk to me" assistant uses the same corner; step aside while it is open.
+  useEffect(() => {
+    const on = (e: Event) => setAssistantOpen(!!(e as CustomEvent<{ open: boolean }>).detail?.open);
+    window.addEventListener("rf:assistant", on);
+    return () => window.removeEventListener("rf:assistant", on);
+  }, []);
 
   // A: Google One Tap, tried once per session.
   const startOneTap = useCallback(() => {
@@ -105,7 +113,7 @@ export function LeadCapture() {
   return (
     <>
       {CLIENT_ID && !quiet && <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" onReady={startOneTap} />}
-      {card && <Card opened={card} onClose={close} />}
+      {card && !assistantOpen && <Card opened={card} onClose={close} />}
     </>
   );
 }
@@ -144,7 +152,7 @@ function Card({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   return (
     <aside
       aria-labelledby="lead-card-title"
-      className="fixed inset-x-3 bottom-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto border-t-4 border-emerald bg-white p-5 text-navy shadow-[0_24px_60px_-20px_rgb(11_43_91/0.55)] ring-1 ring-line sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[23rem]"
+      className="fixed inset-x-3 bottom-[10rem] z-50 max-h-[calc(100dvh-11rem)] overflow-y-auto border-t-4 border-emerald bg-white p-5 text-navy shadow-[0_24px_60px_-20px_rgb(11_43_91/0.55)] ring-1 ring-line sm:inset-x-auto sm:bottom-[12.5rem] sm:right-5 sm:w-[23rem]"
     >
       <button type="button" onClick={onClose} aria-label="Close" className="absolute right-2 top-2 grid size-10 place-items-center text-[#3b4b63] hover:text-navy">
         <X className="size-5" />
