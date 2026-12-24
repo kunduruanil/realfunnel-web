@@ -5,6 +5,8 @@ import { retrieveContext } from "@/lib/ai/rag";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+// Run next to Indian visitors (Mumbai); Bedrock is called in AWS_REGION from there.
+export const preferredRegion = "bom1";
 
 const MAX_TURNS = 12;
 const MAX_CHARS = 600;
