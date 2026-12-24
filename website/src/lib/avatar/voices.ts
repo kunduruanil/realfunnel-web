@@ -15,12 +15,17 @@ const sleep = (ms: number, cancelled: () => boolean) =>
     tick();
   });
 
-/** Indian English first (natural/online voices, then known Indian female voices), then other English voices. */
-function rank(v: SpeechSynthesisVoice) {
+export type VoiceGender = "female" | "male";
+const FEMALE = /neerja|heera|veena|isha|raveena|aditi|kajal|swara|female/i;
+const MALE = /prabhat|ravi|hemant|madhur|rishi|kunal|\bmale/i;
+
+/** Indian English first (natural/online voices, then voices of the wanted gender), then other English voices. */
+function rank(v: SpeechSynthesisVoice, gender: VoiceGender = "female") {
   const lang = v.lang.replace("_", "-").toLowerCase();
   let score = lang === "en-in" ? 100 : lang === "hi-in" ? 0 : lang === "en-gb" ? 40 : lang.startsWith("en") ? 30 : -100;
   if (lang === "en-in" && /natural|online|neural|google/i.test(v.name)) score += 20;
-  if (/neerja|heera|veena|isha|raveena|aditi|kajal|female/i.test(v.name)) score += 10;
+  if ((gender === "male" ? MALE : FEMALE).test(v.name)) score += 10;
+  else if ((gender === "male" ? FEMALE : MALE).test(v.name)) score -= 5;
   if (v.localService) score += 2;
   return score;
 }
@@ -30,7 +35,7 @@ export class BrowserVoice implements Voice {
   private voice: SpeechSynthesisVoice | null = null;
   private chosen: string | null = null;
 
-  constructor(private onVoices?: (voices: SpeechSynthesisVoice[]) => void) {
+  constructor(private onVoices?: (voices: SpeechSynthesisVoice[]) => void, private gender: VoiceGender = "female") {
     const load = () => {
       const list = this.list();
       this.voice = list.find((v) => v.voiceURI === this.chosen) ?? list[0] ?? null;
@@ -42,7 +47,7 @@ export class BrowserVoice implements Voice {
 
   /** English voices on this device, best Indian English voice first. */
   list() {
-    return speechSynthesis.getVoices().filter((v) => rank(v) > 0).sort((a, b) => rank(b) - rank(a));
+    return speechSynthesis.getVoices().filter((v) => rank(v, this.gender) > 0).sort((a, b) => rank(b, this.gender) - rank(a, this.gender));
   }
 
   current() { return this.voice; }
