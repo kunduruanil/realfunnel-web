@@ -33,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "RealFunnel",
+            legalName: "Kunduru Ved Applied AI Private Limited",
             url: SITE,
             logo: `${SITE}/logo.png`,
             email: EMAIL,

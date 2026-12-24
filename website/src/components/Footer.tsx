@@ -23,7 +23,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <p className="wrap border-t border-white/10 py-6 text-sm">© 2026 RealFunnel. Product names of other companies belong to their owners.</p>
+      <p className="wrap border-t border-white/10 py-6 text-sm">© 2026 RealFunnel, a product of Kunduru Ved Applied AI Private Limited, Hyderabad. Product names of other companies belong to their owners.</p>
     </footer>
   );
 }

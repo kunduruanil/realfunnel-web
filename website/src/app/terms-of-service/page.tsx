@@ -9,7 +9,7 @@ export default function Page() {
       <Breadcrumb path="/terms-of-service" name="Terms of service" />
       <h1 className="h-page">Terms of service</h1>
       <div className="prose mt-8 max-w-[46rem]">
-        <p>Last updated 21 December 2026. These terms cover this website and the RealFunnel CRM. If you sign a separate order or agreement with us, that document comes first where the two differ.</p>
+        <p>Last updated 24 December 2026. These terms cover this website and the RealFunnel CRM, provided by Kunduru Ved Applied AI Private Limited, Hyderabad (&ldquo;we&rdquo;). If you sign a separate order or agreement with us, that document comes first where the two differ.</p>
         <h2>Your account</h2>
         <p>Your organisation chooses who may log in and what they can do. Keep login codes private, and remove people who leave. You are responsible for what happens under your organisation&apos;s accounts.</p>
         <h2>Your data</h2>
