@@ -15,19 +15,41 @@ const sleep = (ms: number, cancelled: () => boolean) =>
     tick();
   });
 
+/** Indian English first (natural/online voices, then known Indian female voices), then other English voices. */
+function rank(v: SpeechSynthesisVoice) {
+  const lang = v.lang.replace("_", "-").toLowerCase();
+  let score = lang === "en-in" ? 100 : lang === "hi-in" ? 0 : lang === "en-gb" ? 40 : lang.startsWith("en") ? 30 : -100;
+  if (lang === "en-in" && /natural|online|neural|google/i.test(v.name)) score += 20;
+  if (/neerja|heera|veena|isha|raveena|aditi|kajal|female/i.test(v.name)) score += 10;
+  if (v.localService) score += 2;
+  return score;
+}
+
 /** The browser's own speech (window.speechSynthesis). Works everywhere, starts instantly, costs nothing. */
 export class BrowserVoice implements Voice {
   private voice: SpeechSynthesisVoice | null = null;
+  private chosen: string | null = null;
 
-  constructor() {
-    const pick = () => {
-      const all = speechSynthesis.getVoices();
-      this.voice =
-        all.find((v) => v.lang === "en-IN") ?? all.find((v) => v.lang === "en-GB" && /female|google/i.test(v.name)) ??
-        all.find((v) => v.lang.startsWith("en-")) ?? null;
+  constructor(private onVoices?: (voices: SpeechSynthesisVoice[]) => void) {
+    const load = () => {
+      const list = this.list();
+      this.voice = list.find((v) => v.voiceURI === this.chosen) ?? list[0] ?? null;
+      this.onVoices?.(list);
     };
-    pick();
-    speechSynthesis.addEventListener?.("voiceschanged", pick);
+    load();
+    speechSynthesis.addEventListener?.("voiceschanged", load);
+  }
+
+  /** English voices on this device, best Indian English voice first. */
+  list() {
+    return speechSynthesis.getVoices().filter((v) => rank(v) > 0).sort((a, b) => rank(b) - rank(a));
+  }
+
+  current() { return this.voice; }
+
+  select(voiceURI: string) {
+    this.chosen = voiceURI;
+    this.voice = this.list().find((v) => v.voiceURI === voiceURI) ?? this.voice;
   }
 
   speak(text: string, head: TalkingHead | null, cancelled: () => boolean) {
@@ -36,7 +58,7 @@ export class BrowserVoice implements Voice {
       const u = new SpeechSynthesisUtterance(text);
       if (this.voice) u.voice = this.voice;
       u.lang = this.voice?.lang ?? "en-IN";
-      u.rate = 1;
+      u.rate = 0.98;
       // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
       u.onstart = () => { if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
       const state: { finished: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false };

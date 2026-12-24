@@ -18,7 +18,9 @@ type Status = "loading" | "ready" | "listening" | "thinking" | "speaking";
 type Turn = { role: "user" | "assistant"; content: string };
 type Natural = "unavailable" | "off" | "loading" | "on";
 
-const AVATAR_URL = "/avatars/mpfb.glb";
+// To use another avatar, put its .glb in public/avatars/ and set NEXT_PUBLIC_AVATAR_URL (and NEXT_PUBLIC_AVATAR_BODY=M for a male body).
+const AVATAR_URL = process.env.NEXT_PUBLIC_AVATAR_URL || "/avatars/mpfb.glb";
+const AVATAR_BODY = process.env.NEXT_PUBLIC_AVATAR_BODY === "M" ? "M" : "F";
 const LABEL: Record<Status, string> = { loading: "Loading", ready: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 const DOT: Record<Status, string> = { loading: "bg-[#9fb6d1]", ready: "bg-emerald", listening: "bg-[#e11d48] animate-pulse", thinking: "bg-royal animate-pulse", speaking: "bg-royal" };
 
@@ -54,6 +56,8 @@ export default function AvatarChat() {
     const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
     return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
   });
+  const [voices, setVoices] = useState<{ uri: string; label: string; indian: boolean }[]>([]);
+  const [voiceUri, setVoiceUri] = useState("");
   const [natural, setNatural] = useState<Natural>(() => (NaturalVoice.supported() ? "off" : "unavailable"));
   const [naturalPct, setNaturalPct] = useState(0);
 
@@ -62,7 +66,10 @@ export default function AvatarChat() {
   // Load the avatar, voices and speech recognition once.
   useEffect(() => {
     let disposed = false;
-    browserVoice.current = new BrowserVoice();
+    browserVoice.current = new BrowserVoice((list) => {
+      setVoices(list.map((v) => ({ uri: v.voiceURI, label: `${v.name.replace(/^(Microsoft|Google)\s+/, "").replace(/\s*-\s*English.*$/, "")} (${v.lang})`, indian: /en[-_]IN/i.test(v.lang) })));
+      setVoiceUri((u) => u || browserVoice.current?.current()?.voiceURI || list[0]?.voiceURI || "");
+    });
     speaker.current = new Speaker({
       voice,
       head: () => head.current,
@@ -86,10 +93,11 @@ export default function AvatarChat() {
           modelPixelRatio: Math.min(window.devicePixelRatio || 1, 2),
           avatarIdleEyeContact: 0.6,
           avatarSpeakingEyeContact: 0.8,
-          lightAmbientIntensity: 2.2,
+          lightAmbientIntensity: 1.7,
+          lightDirectIntensity: 22,
         });
         h.lipsync = { en: new LipsyncEn() };
-        await h.showAvatar({ url: AVATAR_URL, body: "F", avatarMood: "happy", lipsyncLang: "en" }, (e) => {
+        await h.showAvatar({ url: AVATAR_URL, body: AVATAR_BODY, avatarMood: "happy", lipsyncLang: "en" }, (e) => {
           if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
         });
         if (disposed) return h.stop();
@@ -320,13 +328,30 @@ export default function AvatarChat() {
             )}
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[0.8rem] leading-snug text-[#33445c]">
-            <p>Asha is an AI assistant and can make mistakes. For details on your project, book a demo.</p>
-            {natural !== "unavailable" && (
-              <label className="flex cursor-pointer items-center gap-2 font-medium text-navy">
-                <input type="checkbox" checked={natural === "on"} disabled={natural === "loading"} onChange={() => void toggleNatural()} className="size-4 accent-royal" />
-                {natural === "loading" ? `Natural voice: downloading ${naturalPct}%` : "Natural voice (one-time download)"}
-              </label>
-            )}
+            <p>
+              Asha is an AI assistant and can make mistakes. For details on your project, book a demo.
+              {voices.length > 0 && !voices.some((v) => v.indian) && " This device has no Indian English voice, so Asha uses the closest English one."}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {voices.length > 0 && natural !== "on" && (
+                <label className="flex items-center gap-2 font-medium text-navy">
+                  Voice
+                  <select
+                    value={voiceUri}
+                    onChange={(e) => { setVoiceUri(e.target.value); browserVoice.current?.select(e.target.value); }}
+                    className="max-w-[13rem] rounded-md border border-[#aebfd3] bg-white px-2 py-1 text-[0.8rem] text-navy"
+                  >
+                    {voices.map((v) => <option key={v.uri} value={v.uri}>{v.label}</option>)}
+                  </select>
+                </label>
+              )}
+              {natural !== "unavailable" && (
+                <label className="flex cursor-pointer items-center gap-2 font-medium text-navy">
+                  <input type="checkbox" checked={natural === "on"} disabled={natural === "loading"} onChange={() => void toggleNatural()} className="size-4 accent-royal" />
+                  {natural === "loading" ? `Natural voice: downloading ${naturalPct}%` : "Natural voice (US accent, one-time download)"}
+                </label>
+              )}
+            </div>
           </div>
         </div>
       </div>
