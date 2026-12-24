@@ -94,7 +94,7 @@ export type Connection = {
   last_error?: string | null;
 };
 export type Account = { id: number; connection_id: number; name: string; external_id: string | null; venture_id: number | null; active: boolean; created_at: string };
-export type SourceSummary = { source: string; connections: number; accounts: number; leads_total: number; leads_30d: number };
+export type SourceSummary = { source: string; connections: number; accounts: number; leads_total: number; leads_30d: number; login_issue?: string | null };
 
 export type Rule = {
   id: number;
