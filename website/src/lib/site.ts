@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+/** The legal company behind RealFunnel. */
+export const COMPANY = "Kunduru Ved Applied AI Private Limited";
+
 export const SITE = "https://www.realfunnel.org";
 export const EMAIL = "sales@realfunnel.org";
 export const LOGIN = "https://admin.realfunnel.org";

@@ -20,7 +20,7 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const ENGAGED_SECONDS = 18;
 const KEY = { done: "rf-lead-done", closed: "rf-lead-closed", shown: "rf-lead-shown", tap: "rf-onetap-tried" };
 // Pages that already ask for details, or where a card would get in the way.
-const QUIET = ["/contact-quote", "/privacy-policy", "/terms-of-service"];
+const QUIET = ["/contact-quote", "/privacy-policy", "/terms-of-service", "/ai-assistant"];
 
 type Trigger = "google_one_tap" | "timer" | "intent";
 type Opened = { trigger: Trigger; firstName?: string; email?: string; sub?: string };

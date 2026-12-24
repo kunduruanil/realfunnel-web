@@ -1,0 +1,160 @@
+import type { TalkingHead } from "@met4citizen/talkinghead";
+import { wordTimeline } from "./text";
+
+/** One way of turning a sentence into sound. speak() resolves when the sentence has finished or was cancelled. */
+export interface Voice {
+  prepare?(text: string): void;
+  speak(text: string, head: TalkingHead | null, cancelled: () => boolean): Promise<void>;
+  cancel(): void;
+}
+
+const sleep = (ms: number, cancelled: () => boolean) =>
+  new Promise<void>((resolve) => {
+    const end = Date.now() + ms;
+    const tick = () => (cancelled() || Date.now() >= end ? resolve() : setTimeout(tick, 80));
+    tick();
+  });
+
+/** The browser's own speech (window.speechSynthesis). Works everywhere, starts instantly, costs nothing. */
+export class BrowserVoice implements Voice {
+  private voice: SpeechSynthesisVoice | null = null;
+
+  constructor() {
+    const pick = () => {
+      const all = speechSynthesis.getVoices();
+      this.voice =
+        all.find((v) => v.lang === "en-IN") ?? all.find((v) => v.lang === "en-GB" && /female|google/i.test(v.name)) ??
+        all.find((v) => v.lang.startsWith("en-")) ?? null;
+    };
+    pick();
+    speechSynthesis.addEventListener?.("voiceschanged", pick);
+  }
+
+  speak(text: string, head: TalkingHead | null, cancelled: () => boolean) {
+    return new Promise<void>((resolve) => {
+      if (cancelled()) return resolve();
+      const u = new SpeechSynthesisUtterance(text);
+      if (this.voice) u.voice = this.voice;
+      u.lang = this.voice?.lang ?? "en-IN";
+      u.rate = 1;
+      // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
+      u.onstart = () => { if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
+      const state: { finished: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false };
+      const done = () => {
+        if (state.finished) return;
+        state.finished = true;
+        clearInterval(state.guard);
+        head?.stopSpeaking();
+        resolve();
+      };
+      u.onend = done;
+      u.onerror = done;
+      speechSynthesis.speak(u);
+      // Some browsers never fire onend for an interrupted utterance.
+      state.guard = setInterval(() => { if (cancelled() || (!speechSynthesis.speaking && !speechSynthesis.pending)) done(); }, 400);
+    });
+  }
+
+  cancel() {
+    speechSynthesis.cancel();
+  }
+}
+
+type Kokoro = { generate(text: string, o: { voice: string }): Promise<{ audio: Float32Array; sampling_rate: number }> };
+
+/**
+ * Kokoro-82M neural voice (Apache-2.0), running in the visitor's browser on WebGPU. The library is loaded from
+ * jsDelivr and the model from Hugging Face only when the visitor turns it on; the browser caches both.
+ */
+export class NaturalVoice implements Voice {
+  private pending = new Map<string, Promise<{ audio: Float32Array; sampling_rate: number }>>();
+  private constructor(private tts: Kokoro) {}
+
+  static supported() {
+    return typeof navigator !== "undefined" && "gpu" in navigator && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  }
+
+  static async load(onProgress: (pct: number) => void): Promise<NaturalVoice> {
+    const url = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js";
+    const mod = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url);
+    const files: Record<string, [number, number]> = {};
+    const tts = await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+      dtype: "fp32",
+      device: "webgpu",
+      progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
+        if (p.status !== "progress" || !p.file || !p.total) return;
+        files[p.file] = [p.loaded ?? 0, p.total];
+        const [got, all] = Object.values(files).reduce((a, [l, t]) => [a[0] + l, a[1] + t], [0, 0]);
+        onProgress(Math.round((got / all) * 100));
+      },
+    });
+    return new NaturalVoice(tts);
+  }
+
+  prepare(text: string) {
+    if (!this.pending.has(text)) this.pending.set(text, this.tts.generate(text, { voice: "af_heart" }));
+  }
+
+  async speak(text: string, head: TalkingHead | null, cancelled: () => boolean) {
+    this.prepare(text);
+    const { audio, sampling_rate } = await this.pending.get(text)!;
+    this.pending.delete(text);
+    if (cancelled() || !head) return;
+    const buf = head.audioCtx.createBuffer(1, audio.length, sampling_rate);
+    buf.copyToChannel(new Float32Array(audio), 0);
+    const ms = buf.duration * 1000;
+    head.speakAudio({ audio: buf, ...wordTimeline(text, ms) });
+    await sleep(ms + 120, cancelled);
+  }
+
+  cancel() {
+    this.pending.clear();
+  }
+}
+
+/** Plays sentences one after another and can drop everything at once (barge-in). */
+export class Speaker {
+  private queue: string[] = [];
+  private gen = 0;
+  private busy = false;
+  private ended = true;
+
+  constructor(private opts: { voice: () => Voice; head: () => TalkingHead | null; onSpeaking: () => void; onIdle: () => void }) {}
+
+  /** Call when a new reply starts. */
+  begin() { this.ended = false; }
+  /** Call when the reply text has fully arrived. */
+  end() { this.ended = true; if (!this.busy && !this.queue.length) this.opts.onIdle(); }
+
+  say(sentence: string) {
+    this.queue.push(sentence);
+    this.opts.voice().prepare?.(sentence);
+    void this.pump();
+  }
+
+  private async pump() {
+    if (this.busy) return;
+    this.busy = true;
+    const gen = this.gen;
+    const cancelled = () => gen !== this.gen;
+    while (this.queue.length && !cancelled()) {
+      const s = this.queue.shift()!;
+      const next = this.queue[0];
+      if (next) this.opts.voice().prepare?.(next);
+      this.opts.onSpeaking();
+      try { await this.opts.voice().speak(s, this.opts.head(), cancelled); } catch { /* skip a sentence that failed */ }
+    }
+    if (cancelled()) return; // a newer reply owns the queue now
+    this.busy = false;
+    if (this.ended) this.opts.onIdle();
+  }
+
+  cancel() {
+    this.gen++;
+    this.queue = [];
+    this.busy = false;
+    this.ended = true;
+    this.opts.voice().cancel();
+    try { this.opts.head()?.stopSpeaking(); } catch { /* not loaded */ }
+  }
+}
