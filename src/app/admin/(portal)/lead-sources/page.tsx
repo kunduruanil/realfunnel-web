@@ -83,12 +83,14 @@ export default function LeadSourcesPage() {
           </button>
         ))}
       </div>
-      {active && <SourceDetail key={active} source={active} onChange={sources.reload} />}
+      {active && sources.data && (
+        <SourceDetail key={active} source={active} loginIssue={sources.data.find((s) => s.source === active)?.login_issue ?? null} onChange={sources.reload} />
+      )}
     </>
   );
 }
 
-function SourceDetail({ source, onChange }: { source: string; onChange: () => void }) {
+function SourceDetail({ source, loginIssue, onChange }: { source: string; loginIssue: string | null; onChange: () => void }) {
   const v = vocab(source);
   const conns = useApi<Connection[]>("admin", "/admin/lead-source-connections", { source });
   const accounts = useApi<Account[]>("admin", "/admin/lead-source-accounts");
@@ -101,7 +103,9 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
   const [hooks, setHooks] = useState<Record<number, string>>({});
   const [pull, setPull] = useState<Connection | null>(null);
   const { busy, run } = useAction();
-  const login = LOGIN_SOURCES.includes(source);
+  // Until the server has the provider's app keys, Google lead forms can still post to a webhook address; Meta's cannot.
+  const byWebhook = !!loginIssue && source === "Google Ads";
+  const login = LOGIN_SOURCES.includes(source) && !byWebhook;
 
   const mine = (accounts.data || []).filter((a) => conns.data?.some((c) => c.id === a.connection_id));
   const mineKey = mine.map((a) => a.id).join(",");
@@ -160,14 +164,22 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
     <Card
       title={`${source}: ${v.parent}s and ${v.child.toLowerCase()}s`}
       actions={
-        <Button size="sm" busy={busy && login} onClick={() => connect()}>
-          <Plus className="size-4" /> Connect {v.parent}
-        </Button>
+        login && loginIssue ? undefined : (
+          <Button size="sm" busy={busy && login} onClick={() => connect()}>
+            <Plus className="size-4" /> {byWebhook ? "Add a webhook" : `Connect ${v.parent}`}
+          </Button>
+        )
       }
     >
       <ErrorBox error={conns.error || accounts.error} />
       {conns.loading && !conns.data && <Spinner />}
-      {conns.data?.length === 0 && (
+      {loginIssue && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{loginIssue}</p>}
+      {byWebhook && !!conns.data?.length && (
+        <p className="mb-4 text-sm text-muted">
+          In Google Ads, open the lead form, then Lead delivery, then Webhook. Paste the address from the Webhook button below. Google also asks for a key: type any word.
+        </p>
+      )}
+      {conns.data?.length === 0 && !loginIssue && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
           {login
             ? `Connect logs you in to ${LOGIN_NAME[source]} and brings in your ${v.child.toLowerCase()}s. Then map each to a venture and a team of reps. ${LOGIN_NOTE[source] ?? ""}`
@@ -196,17 +208,17 @@ function SourceDetail({ source, onChange }: { source: string; onChange: () => vo
                   )}
                 </div>
                 <Badge tone={c.status === "connected" ? "green" : c.status === "error" ? "red" : "slate"}>{c.status}</Badge>
-                {isLogin(c) && c.status !== "connected" && (
+                {isLogin(c) && c.status !== "connected" && !loginIssue && (
                   <Button size="sm" onClick={() => connect(c)}>
                     <RefreshCw className="size-4" /> Reconnect
                   </Button>
                 )}
-                {!login && c.status !== "disconnected" && c.provider !== "pull" && (
+                {(!login || c.provider === "webhook") && !isLogin(c) && c.status !== "disconnected" && c.provider !== "pull" && (
                   <Button size="sm" variant="secondary" onClick={() => webhook(c)}>
                     <Webhook className="size-4" /> Webhook
                   </Button>
                 )}
-                {!login && c.provider !== "webhook" && (
+                {!login && !byWebhook && !isLogin(c) && c.provider !== "webhook" && (
                   <Button size="sm" variant="secondary" onClick={() => setPull(c)}>
                     <Download className="size-4" /> Pull
                   </Button>
