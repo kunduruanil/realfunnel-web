@@ -19,12 +19,14 @@ export type VoiceGender = "female" | "male";
 
 // Known voice names on common devices. Earlier names in each list sound better (natural or neural voices first).
 // Edge/Windows: Prabhat, Neerja (en-IN natural); Ravi, Heera (en-IN). Apple: Rishi, Veena (en-IN). Chrome: "Google UK English Male".
-const MALE = ["prabhat", "rishi", "ravi", "kunal", "aarav", "ryan", "thomas", "uk english male", "daniel", "arthur", "oliver", "andrew", "brian", "guy", "christopher", "eric", "davis", "aaron", "fred", "tom", "male"];
+const MALE = ["rishi", "prabhat", "ravi", "kunal", "aarav", "ryan", "thomas", "uk english male", "daniel", "arthur", "oliver", "andrew", "brian", "guy", "christopher", "eric", "davis", "aaron", "tom", "male"];
+// Apple's novelty voices, never used.
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandpa|grandma|rocko|shelley|eddy|flo|reed|sandy/i;
 const FEMALE = ["neerja", "heera", "veena", "isha", "raveena", "aditi", "kajal", "swara", "aria", "jenny", "sonia", "libby", "samantha", "karen", "moira", "tessa", "serena", "kate", "uk english female", "us english", "zira", "hazel", "susan", "female"];
 
 function find(list: string[], name: string) {
   const n = name.toLowerCase();
-  const i = list.findIndex((k) => n.includes(k));
+  const i = list.findIndex((k) => new RegExp(`\\b${k}\\b`).test(n)); // whole words: "male" must not match "female"
   return i < 0 ? null : i;
 }
 
@@ -39,8 +41,10 @@ export function voiceGender(v: SpeechSynthesisVoice): VoiceGender | null {
  */
 function rank(v: SpeechSynthesisVoice, gender: VoiceGender = "female") {
   const lang = v.lang.replace("_", "-").toLowerCase();
-  if (!lang.startsWith("en")) return -1;
+  if (!lang.startsWith("en") || NOVELTY.test(v.name)) return -1;
   const g = voiceGender(v);
+  // A male presenter never gets a female voice. A voice of unknown gender is a last resort (lower pitch, see speak()).
+  if (gender === "male" && g === "female") return -1;
   const list = gender === "male" ? MALE : FEMALE;
   let score = g === gender ? 300 - (find(list, v.name) ?? 0) * 5 : g === null ? 150 : 10;
   score += lang === "en-in" ? 60 : lang === "en-gb" ? 20 : 10;
@@ -83,7 +87,7 @@ export class BrowserVoice implements Voice {
       u.lang = this.voice?.lang ?? "en-IN";
       u.rate = 0.98;
       // Wanted a male voice but the device has none: lower the pitch a little rather than sound clearly female.
-      u.pitch = this.gender === "male" && this.voice && voiceGender(this.voice) !== "male" ? 0.82 : 1;
+      u.pitch = this.gender === "male" && (!this.voice || voiceGender(this.voice) !== "male") ? 0.82 : 1;
       // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
       u.onstart = () => { if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
       const state: { finished: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false };
