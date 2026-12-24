@@ -50,7 +50,7 @@ export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(() => { try { return !!sessionStorage.getItem(HIDDEN); } catch { return false; } });
   const chat = useVoiceChat({ gender: GENDER });
-  const { status, turns, text, setText, notice, canListen, ask, listen, stop, busy } = chat;
+  const { status, turns, text, setText, notice, canListen, ask, listen, stop, busy, voices, voiceUri, selectVoice } = chat;
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -148,9 +148,17 @@ export default function AssistantWidget() {
             <button key="send" type="submit" disabled={!text.trim()} aria-label="Send" className="grid size-11 shrink-0 place-items-center rounded-md bg-navy text-white disabled:opacity-40"><Send className="size-4" /></button>
           )}
         </form>
-        <p className="mt-2 text-[0.75rem] leading-snug text-[#33445c]">
-          AI assistant, can make mistakes. <Link href="/contact-quote" className="underline" onClick={close}>Book a demo</Link> for your project.
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[0.75rem] leading-snug text-[#33445c]">
+          <p>AI assistant, can make mistakes. <Link href="/contact-quote" className="underline" onClick={close}>Book a demo</Link> for your project.</p>
+          {voices.length > 1 && (
+            <label className="flex items-center gap-1.5 font-medium text-navy">
+              Voice
+              <select value={voiceUri} onChange={(e) => selectVoice(e.target.value)} className="max-w-[9.5rem] rounded border border-[#aebfd3] bg-white px-1.5 py-0.5 text-[0.75rem]">
+                {voices.map((v) => <option key={v.uri} value={v.uri}>{v.label}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
       </div>
     </section>
   );
