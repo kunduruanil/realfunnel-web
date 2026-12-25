@@ -8,7 +8,7 @@ import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { LeadCapture } from "@/components/LeadCapture";
 import { AssistantLoader } from "@/components/avatar/AssistantLoader";
-import { EMAIL, SITE } from "@/lib/site";
+import { ADDRESS, COMPANY, EMAIL, PHONE, SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -35,10 +35,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "RealFunnel",
-            legalName: "Kunduru Ved Applied AI Private Limited",
+            legalName: COMPANY,
             url: SITE,
             logo: `${SITE}/logo.png`,
             email: EMAIL,
+            telephone: PHONE,
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: ADDRESS.street,
+              addressLocality: ADDRESS.city,
+              addressRegion: ADDRESS.state,
+              postalCode: ADDRESS.pin,
+              addressCountry: "IN",
+            },
             foundingDate: "2026-11",
             areaServed: "IN",
           }}

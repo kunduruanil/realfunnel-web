@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { EMAIL, FOOTER, LOGIN } from "@/lib/site";
+import { ADDRESS, COMPANY, EMAIL, FOOTER, LOGIN, PHONE, PHONE_LABEL } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -10,6 +10,7 @@ export function Footer() {
           <Logo onNavy />
           <p className="mt-4 max-w-xs">Attract, engage and convert property buyers. Built in Hyderabad for Indian builders.</p>
           <p className="mt-5"><a href={`mailto:${EMAIL}`} className="font-semibold text-white hover:underline">{EMAIL}</a></p>
+          <p className="mt-1"><a href={`tel:${PHONE}`} className="hover:underline">{PHONE_LABEL}</a></p>
           <p className="mt-1"><a href={LOGIN} className="hover:underline">Builder login</a></p>
         </div>
         {FOOTER.map((c) => (
@@ -23,7 +24,11 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <p className="wrap border-t border-white/10 py-6 text-sm">© 2026 RealFunnel, a product of Kunduru Ved Applied AI Private Limited, Hyderabad. Product names of other companies belong to their owners.</p>
+      <div className="wrap space-y-1 border-t border-white/10 py-6 text-sm">
+        <p>© 2026 RealFunnel, a product of {COMPANY}.</p>
+        <address className="not-italic">Registered office: {ADDRESS.street}, {ADDRESS.city} - {ADDRESS.pin}, {ADDRESS.state}, India.</address>
+        <p>Product names of other companies belong to their owners.</p>
+      </div>
     </footer>
   );
 }
