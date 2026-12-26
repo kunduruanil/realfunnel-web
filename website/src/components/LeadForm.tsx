@@ -39,7 +39,7 @@ export function LeadForm() {
     return (
       <div role="status" className="border-t-4 border-emerald bg-white p-7">
         <h2 className="text-2xl">Request received</h2>
-        <p className="mt-2">We&apos;ll call you on {lead?.phone} from {PHONE.display} to fix a time for the demo.</p>
+        <p className="mt-2">We&apos;ll call you from {PHONE.display} to fix a time for the demo.</p>
         <p className="mt-2">Can&apos;t wait? Call or WhatsApp us on <a className="link" href={`tel:${PHONE.tel}`}>{PHONE.display}</a>.</p>
       </div>
     );
