@@ -3,7 +3,7 @@ import { Actions, Cta, Faq, Section } from "@/components/blocks";
 import { Chat } from "@/components/Chat";
 import { JsonLd } from "@/components/JsonLd";
 import { Inventory } from "@/components/Inventory";
-import { MapPin, ShieldCheck, Smartphone } from "lucide-react";
+import { Building2, ShieldCheck, Smartphone } from "lucide-react";
 import { DashboardPicture, PhonePicture } from "@/components/visuals";
 import { TESTIMONIALS } from "@/lib/proof";
 import { meta, SITE } from "@/lib/site";
@@ -33,9 +33,9 @@ const STAGES = [
 ];
 
 const TRUST = [
-  { icon: MapPin, text: "Built in Hyderabad for Indian builders" },
+  { icon: Building2, text: "Built for Indian builders" },
   { icon: Smartphone, text: "Android app for sales reps" },
-  { icon: ShieldCheck, text: "A separate database for each builder" },
+  { icon: ShieldCheck, text: "Built on AWS, with a separate database for each builder. Security designed around SOC 2 and ISO 27001 controls." },
 ];
 
 // What the system does by design. These are product rules, not customer results.
@@ -62,7 +62,7 @@ export default function Home() {
               <p className="text-lg sm:text-xl">Capture every lead, follow up on time, and see which site visits became bookings. Your team works from the phone, on one live inventory of plots, apartments and villas.</p>
               <Actions />
               <ul aria-label="About RealFunnel" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[0.92rem] font-medium text-[#33445c]">
-                {TRUST.map((t) => <li key={t.text} className="flex items-center gap-1.5"><t.icon className="size-4 text-emerald-700" aria-hidden="true" />{t.text}</li>)}
+                {TRUST.map((t) => <li key={t.text} className="flex items-start gap-1.5"><t.icon className="mt-[0.2rem] size-4 shrink-0 text-emerald-700" aria-hidden="true" />{t.text}</li>)}
               </ul>
             </div>
           </div>
