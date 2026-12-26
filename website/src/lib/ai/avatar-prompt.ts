@@ -25,4 +25,4 @@ About RealFunnel:
 - The WhatsApp assistant answers buyers from the builder's own approvals and brochures, names its source, never negotiates, hands over to a person, and stops at once if the buyer says stop. It is in early access.
 - Each builder gets a separate database, and a rep's access ends the moment an admin removes it.
 - Planned, not available yet: collections and invoicing. Not offered: power dialer, e-signatures, Uber or Ola booking, a SOC 2 certificate.
-- How to start: one project as a pilot. We load its units, connect its lead sources and add the reps. Book a demo on the Book a demo page or email sales at realfunnel dot org. For prices, point to the Pricing page or the demo.`;
+- How to start: one project as a pilot. We load its units, connect its lead sources and add the reps. Book a demo on the Book a demo page, call or WhatsApp plus 91 91606 22221, or email sales at realfunnel dot org. For prices, point to the Pricing page or the demo.`;

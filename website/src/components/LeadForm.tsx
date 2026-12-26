@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EMAIL } from "@/lib/site";
+import { EMAIL, PHONE } from "@/lib/site";
 
 const field = "mt-1.5 block w-full rounded-md border border-[#aebfd3] bg-white px-3.5 py-3 text-base text-navy-900 focus:border-royal focus:outline-2 focus:outline-royal";
 
@@ -39,7 +39,8 @@ export function LeadForm() {
     return (
       <div role="status" className="border-t-4 border-emerald bg-white p-7">
         <h2 className="text-2xl">Request received</h2>
-        <p className="mt-2">We&apos;ll call {lead?.phone} to fix a time for the demo.</p>
+        <p className="mt-2">We&apos;ll call you on {lead?.phone} from {PHONE.display} to fix a time for the demo.</p>
+        <p className="mt-2">Can&apos;t wait? Call or WhatsApp us on <a className="link" href={`tel:${PHONE.tel}`}>{PHONE.display}</a>.</p>
       </div>
     );
   }

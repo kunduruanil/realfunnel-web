@@ -6,7 +6,10 @@ export const COMPANY = "Kunduru Ved Applied AI Private Limited";
 export const SITE = "https://www.realfunnel.org";
 export const EMAIL = "sales@realfunnel.org";
 export const LOGIN = "https://admin.realfunnel.org";
-export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+/** Sales phone, also on WhatsApp. */
+export const PHONE = { display: "+91 91606 22221", tel: "+919160622221" };
+export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919160622221";
+export const whatsappLink = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
 export const NAV = [
   { href: "/builder-crm", label: "Builder CRM" },
