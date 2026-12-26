@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { EMAIL, FOOTER, LOGIN } from "@/lib/site";
+import { EMAIL, FOOTER, LOGIN, PHONE, whatsappLink } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -10,6 +10,11 @@ export function Footer() {
           <Logo onNavy />
           <p className="mt-4 max-w-xs">Attract, engage and convert property buyers. Built in Hyderabad for Indian builders.</p>
           <p className="mt-5"><a href={`mailto:${EMAIL}`} className="font-semibold text-white hover:underline">{EMAIL}</a></p>
+          <p className="mt-2">
+            <a href={`tel:${PHONE.tel}`} className="font-semibold text-white hover:underline">{PHONE.display}</a>
+            <span aria-hidden="true"> · </span>
+            <a href={whatsappLink("Hello, I'd like to know more about RealFunnel.")} className="font-semibold text-white hover:underline">WhatsApp</a>
+          </p>
           <p className="mt-1"><a href={LOGIN} className="hover:underline">Builder login</a></p>
         </div>
         {FOOTER.map((c) => (

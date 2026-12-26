@@ -36,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             "@type": "Organization",
             name: "RealFunnel",
             legalName: "Kunduru Ved Applied AI Private Limited",
+            telephone: "+91-91606-22221",
             url: SITE,
             logo: `${SITE}/logo.png`,
             email: EMAIL,
