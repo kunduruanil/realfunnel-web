@@ -8,7 +8,7 @@ export function Footer() {
       <div className="wrap grid gap-10 py-16 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <Logo onNavy />
-          <p className="mt-4 max-w-xs">Attract, engage and convert property buyers. Built in Hyderabad for Indian builders.</p>
+          <p className="mt-4 max-w-xs">Attract, engage and convert property buyers. Built for Indian builders.</p>
           <p className="mt-5"><a href={`mailto:${EMAIL}`} className="font-semibold text-white hover:underline">{EMAIL}</a></p>
           <p className="mt-2">
             <a href={`tel:${PHONE.tel}`} className="font-semibold text-white hover:underline">{PHONE.display}</a>
