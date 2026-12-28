@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Phone, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, Drawer, Empty, ErrorBox, Input, PageHeader, Select, Spinner, Stat, Table, Td } from "@/components/ui";
+import { Badge, Button, Card, Drawer, Empty, ErrorBox, Input, Select, Spinner, Stat, Table, Td } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
 import { inr, when } from "@/lib/format";
 import type { Venture } from "@/lib/types";
@@ -38,7 +38,8 @@ const STATES: Record<State, { label: string; tone: "green" | "amber" | "red" | "
   released: { label: "Released, not paid", tone: "slate" },
 };
 
-export default function TokenPaymentsPage() {
+/** Tokens of every venture and who paid; the first tab of Clients & Payments. */
+export function TokenPayments() {
   const [state, setState] = useState("");
   const [ventureId, setVentureId] = useState("");
   const [q, setQ] = useState("");
@@ -76,16 +77,6 @@ export default function TokenPaymentsPage() {
   const stat = (s: State) => ({ value: totals ? inr(totals[s].amount) : "—", hint: totals ? `${totals[s].count} token${totals[s].count === 1 ? "" : "s"}` : "" });
   return (
     <>
-      <PageHeader
-        module="Sales"
-        title="Token Payments"
-        subtitle="Units held by your sales team and the token each buyer owes or has paid."
-        actions={
-          <Button variant="secondary" busy={checking} onClick={check}>
-            <RefreshCw className="size-4" /> Check payments
-          </Button>
-        }
-      />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Stat label="Paid" tone="emerald" {...stat("paid")} />
         <Stat label="Waiting for payment" tone="amber" {...stat("waiting")} />
@@ -110,6 +101,9 @@ export default function TokenPaymentsPage() {
               </option>
             ))}
           </Select>
+          <Button variant="secondary" busy={checking} onClick={check} className="sm:ml-auto">
+            <RefreshCw className="size-4" /> Check payments
+          </Button>
         </div>
         <ErrorBox error={list.error} onRetry={reload} />
         {notice && <p className="px-4 py-2 text-sm text-amber-700">{notice}</p>}

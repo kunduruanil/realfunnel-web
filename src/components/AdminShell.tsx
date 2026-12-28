@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Megaphone, GitBranch, Building2, Users, Landmark, ScrollText, UserCircle, FileText, Car, IndianRupee } from "lucide-react";
+import { LayoutDashboard, Megaphone, GitBranch, Building2, Users, Landmark, ScrollText, UserCircle, FileText, Car } from "lucide-react";
 import { Shell, NavGroup } from "@/components/Shell";
 import { useApi } from "@/lib/api";
 import { titleCase } from "@/lib/format";
@@ -10,12 +10,7 @@ import type { Venture } from "@/lib/types";
 
 /** Sidebar. Badges are live counts (ventures), not module numbers. */
 const nav = (ventures?: number): NavGroup[] => [
-  {
-    items: [
-      { href: "/admin/dashboard", label: "Executive Dashboard", icon: LayoutDashboard },
-      { href: "/admin/token-payments", label: "Token Payments", icon: IndianRupee },
-    ],
-  },
+  { items: [{ href: "/admin/dashboard", label: "Executive Dashboard", icon: LayoutDashboard }] },
   {
     title: "Leads",
     items: [

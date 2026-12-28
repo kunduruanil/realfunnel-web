@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Plus, CreditCard, HardDrive, Pencil, Trash2 } from "lucide-react";
-import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Spinner, Toggle, confirmText, useAction } from "@/components/ui";
+import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Spinner, Tabs, Toggle, confirmText, useAction } from "@/components/ui";
+import { TokenPayments } from "@/components/payments/TokenPayments";
 import { api, useApi } from "@/lib/api";
 import { inr, when } from "@/lib/format";
 import type { Client, Venture } from "@/lib/types";
@@ -11,6 +12,25 @@ type Payment = { key_id: string; key_secret_set?: boolean; token_min_amount?: nu
 type Storage = { base_url: string; documents_folder: string; active: boolean; provider?: string; updated_at?: string } | null;
 
 export default function ClientsPage() {
+  const [tab, setTab] = useState<"payments" | "accounts">("payments");
+  return (
+    <>
+      <PageHeader title="Clients & Payments" subtitle="See who has paid their token, and set where the money goes." />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "payments", label: "Token payments" },
+          { value: "accounts", label: "Razorpay setup" },
+        ]}
+      />
+      {tab === "payments" ? <TokenPayments /> : <Accounts />}
+    </>
+  );
+}
+
+/** Builder companies with their Razorpay account and document storage. */
+function Accounts() {
   const clients = useApi<Client[]>("admin", "/admin/clients");
   const ventures = useApi<Venture[]>("admin", "/admin/ventures");
   const [name, setName] = useState<{ client?: Client } | null>(null);
@@ -19,26 +39,22 @@ export default function ClientsPage() {
   const { run } = useAction();
 
   async function remove(c: Client) {
-    if (!confirmText(`Delete client ${c.name}?`)) return;
-    await run(() => api("admin", `/admin/clients/${c.id}`, { method: "DELETE" }), "Client deleted");
+    if (!confirmText(`Delete ${c.name}?`)) return;
+    await run(() => api("admin", `/admin/clients/${c.id}`, { method: "DELETE" }), "Company deleted");
     clients.reload();
   }
 
   return (
     <>
-      <PageHeader
-        module="Enterprise setup"
-        title="Clients & Payments"
-        subtitle="A client is the builder company that owns ventures. It holds the Razorpay account that receives buyers' token payments, and the document storage. One Razorpay account can serve every venture in the organization."
-        actions={
-          <Button onClick={() => setName({})}>
-            <Plus className="size-4" /> New client
-          </Button>
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted">Save the Razorpay account that receives token payments. One account can serve every venture.</p>
+        <Button variant="secondary" onClick={() => setName({})}>
+          <Plus className="size-4" /> Add builder company
+        </Button>
+      </div>
       <ErrorBox error={clients.error} onRetry={clients.reload} />
       {clients.loading && !clients.data && <Spinner />}
-      {clients.data?.length === 0 && <Empty title="No clients yet" />}
+      {clients.data?.length === 0 && <Empty title="No builder company yet" />}
       <div className="grid gap-4 lg:grid-cols-2">
         {clients.data?.map((c) => (
           <Card
@@ -75,7 +91,7 @@ export default function ClientsPage() {
           </Card>
         ))}
       </div>
-      <Drawer open={!!name} onClose={() => setName(null)} title={name?.client ? "Rename client" : "New client"}>
+      <Drawer open={!!name} onClose={() => setName(null)} title={name?.client ? "Rename company" : "Add builder company"}>
         {name && <NameForm key={name.client?.id ?? "new"} client={name.client} onDone={() => { setName(null); clients.reload(); }} />}
       </Drawer>
       <Drawer open={!!pay} onClose={() => setPay(null)} title="Razorpay account for tokens" subtitle={pay?.name}>
