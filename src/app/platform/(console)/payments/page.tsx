@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Toggle, confirmText, useAction } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Tabs, Toggle, confirmText, useAction } from "@/components/ui";
+import { LoanRequests } from "@/components/platform/LoanRequests";
 import { api, useApi } from "@/lib/api";
 import { inr, when } from "@/lib/format";
 
@@ -13,13 +14,31 @@ const PATH = "/platform/payment-account";
 
 export default function PlatformPayments() {
   const acct = useApi<Account>("platform", PATH);
+  const [tab, setTab] = useState<"requests" | "account">("requests");
   return (
     <>
       <PageHeader
         module="Platform"
         title="Loan Fee Payments"
-        subtitle="RealFunnel's own Razorpay account. It collects the loan-check fee from buyers of every organization. Token payments go to each builder's account instead."
+        subtitle="Buyers who got a loan-check fee link, from every organization, and the RealFunnel account that collects the fee."
       />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "requests", label: "Loan requests" },
+          { value: "account", label: "Payment account" },
+        ]}
+      />
+      {tab === "requests" ? <LoanRequests /> : <AccountTab acct={acct} />}
+    </>
+  );
+}
+
+function AccountTab({ acct }: { acct: ReturnType<typeof useApi<Account>> }) {
+  return (
+    <>
+      <p className="mb-4 max-w-xl text-sm text-muted">RealFunnel&apos;s own Razorpay account. Token payments go to each builder&apos;s account instead.</p>
       <ErrorBox error={acct.error} onRetry={acct.reload} />
       {acct.loading && !acct.data && <Spinner />}
       {acct.data && <AccountForm key={acct.data.configured ? acct.data.updated_at : "new"} account={acct.data} onDone={acct.reload} />}
