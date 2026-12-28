@@ -7,7 +7,7 @@ import { api, useApi } from "@/lib/api";
 import { inr, when } from "@/lib/format";
 import type { Client, Venture } from "@/lib/types";
 
-type Payment = { key_id: string; key_secret_set?: boolean; loan_fee_amount: number; active: boolean; org_default?: boolean; updated_at?: string } | null;
+type Payment = { key_id: string; key_secret_set?: boolean; token_min_amount?: number; active: boolean; org_default?: boolean; updated_at?: string } | null;
 type Storage = { base_url: string; documents_folder: string; active: boolean; provider?: string; updated_at?: string } | null;
 
 export default function ClientsPage() {
@@ -29,7 +29,7 @@ export default function ClientsPage() {
       <PageHeader
         module="Enterprise setup"
         title="Clients & Payments"
-        subtitle="A client is the builder company that owns ventures. It holds the Razorpay account for token and loan-check payments, and the document storage. One Razorpay account can serve every venture in the organization."
+        subtitle="A client is the builder company that owns ventures. It holds the Razorpay account that receives buyers' token payments, and the document storage. One Razorpay account can serve every venture in the organization."
         actions={
           <Button onClick={() => setName({})}>
             <Plus className="size-4" /> New client
@@ -78,7 +78,7 @@ export default function ClientsPage() {
       <Drawer open={!!name} onClose={() => setName(null)} title={name?.client ? "Rename client" : "New client"}>
         {name && <NameForm key={name.client?.id ?? "new"} client={name.client} onDone={() => { setName(null); clients.reload(); }} />}
       </Drawer>
-      <Drawer open={!!pay} onClose={() => setPay(null)} title="Razorpay account" subtitle={pay?.name}>
+      <Drawer open={!!pay} onClose={() => setPay(null)} title="Razorpay account for tokens" subtitle={pay?.name}>
         {pay && <PaymentForm key={pay.id} client={pay} onDone={() => { setPay(null); clients.reload(); }} />}
       </Drawer>
       <Drawer open={!!store} onClose={() => setStore(null)} title="Document storage" subtitle={store?.name}>
@@ -114,23 +114,24 @@ function NameForm({ client, onDone }: { client?: Client; onDone: () => void }) {
 
 function PaymentForm({ client, onDone }: { client: Client; onDone: () => void }) {
   const cur = useApi<Payment>("admin", `/admin/clients/${client.id}/payment-account`);
-  const [f, setF] = useState<{ key_id: string; key_secret: string; loan_fee_amount: string; active: boolean; org_default: boolean } | null>(null);
+  const [f, setF] = useState<{ key_id: string; key_secret: string; token_min_amount: string; active: boolean; org_default: boolean } | null>(null);
   const { busy, run } = useAction();
   if (cur.loading && !cur.data && !cur.error) return <Spinner />;
-  const v = f ?? { key_id: cur.data?.key_id ?? "", key_secret: "", loan_fee_amount: String(cur.data?.loan_fee_amount ?? 499), active: cur.data?.active ?? true, org_default: cur.data?.org_default ?? false };
+  const v = f ?? { key_id: cur.data?.key_id ?? "", key_secret: "", token_min_amount: String(cur.data?.token_min_amount ?? 50000), active: cur.data?.active ?? true, org_default: cur.data?.org_default ?? false };
   const configured = !!cur.data;
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         const r = await run(
-          () => api("admin", `/admin/clients/${client.id}/payment-account`, { method: "PUT", body: { key_id: v.key_id, key_secret: v.key_secret, loan_fee_amount: Number(v.loan_fee_amount), active: v.active, org_default: v.org_default } }),
+          () => api("admin", `/admin/clients/${client.id}/payment-account`, { method: "PUT", body: { key_id: v.key_id, key_secret: v.key_secret, token_min_amount: Number(v.token_min_amount), active: v.active, org_default: v.org_default } }),
           "Razorpay account saved",
         );
         if (r) onDone();
       }}
       className="space-y-4"
     >
+      <p className="text-sm text-muted">Buyers&apos; token payments go to this account. Loan-check fees are collected by RealFunnel.</p>
       {configured && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Configured{cur.data?.updated_at ? ` · updated ${when(cur.data.updated_at)}` : ""}. The secret is stored encrypted and never shown.</p>}
       <Field label="Key ID">
         <Input value={v.key_id} onChange={(e) => setF({ ...v, key_id: e.target.value })} required placeholder="rzp_live_…" />
@@ -138,13 +139,13 @@ function PaymentForm({ client, onDone }: { client: Client; onDone: () => void })
       <Field label="Key secret" hint={configured ? "Enter it again to save changes." : undefined}>
         <Input type="password" autoComplete="off" value={v.key_secret} onChange={(e) => setF({ ...v, key_secret: e.target.value })} required />
       </Field>
-      <Field label="Loan-check fee (₹)" hint={`Charged to the buyer for a loan eligibility check: ${inr(Number(v.loan_fee_amount))}`}>
-        <Input type="number" min={0} value={v.loan_fee_amount} onChange={(e) => setF({ ...v, loan_fee_amount: e.target.value })} required />
+      <Field label="Minimum token (₹)" hint={`Smallest token a rep can hold a unit for: ${inr(Number(v.token_min_amount))}. Reps can ask for more.`}>
+        <Input type="number" min={100} value={v.token_min_amount} onChange={(e) => setF({ ...v, token_min_amount: e.target.value })} required />
       </Field>
       <Toggle checked={v.active} onChange={(a) => setF({ ...v, active: a })} label="Active" />
       <div>
         <Toggle checked={v.org_default} onChange={(o) => setF({ ...v, org_default: o })} label="Use for all ventures in this organization" />
-        <p className="mt-1 text-xs text-muted">Payments for builders without their own Razorpay account will go to this account.</p>
+        <p className="mt-1 text-xs text-muted">Tokens for builders without their own Razorpay account will go to this account.</p>
       </div>
       <div className="flex justify-between">
         {configured ? (

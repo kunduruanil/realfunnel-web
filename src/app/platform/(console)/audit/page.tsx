@@ -12,7 +12,7 @@ export default function PlatformAudit() {
   const log = useApi<Row[]>("platform", "/platform/audit", { entity, limit: 200 });
   return (
     <>
-      <PageHeader title="Platform Audit" subtitle="Logins and organization changes. Secrets are never recorded." />
+      <PageHeader title="Platform Audit" subtitle="Logins, organization and payment account changes. Secrets are never recorded." />
       <Card
         pad={false}
         title="Activity"
@@ -21,6 +21,7 @@ export default function PlatformAudit() {
             <option value="">Everything</option>
             <option value="session">Logins</option>
             <option value="organization">Organizations</option>
+            <option value="payment_account">Payment account</option>
           </Select>
         }
       >
