@@ -7,7 +7,7 @@ import { api, useApi } from "@/lib/api";
 import { inr, when } from "@/lib/format";
 import type { Client, Venture } from "@/lib/types";
 
-type Payment = { key_id: string; key_secret_set?: boolean; loan_fee_amount: number; active: boolean; updated_at?: string } | null;
+type Payment = { key_id: string; key_secret_set?: boolean; loan_fee_amount: number; active: boolean; org_default?: boolean; updated_at?: string } | null;
 type Storage = { base_url: string; documents_folder: string; active: boolean; provider?: string; updated_at?: string } | null;
 
 export default function ClientsPage() {
@@ -29,7 +29,7 @@ export default function ClientsPage() {
       <PageHeader
         module="Enterprise setup"
         title="Clients & Payments"
-        subtitle="A client is the builder company that owns ventures. It holds the Razorpay account for token and loan-check payments, and the document storage."
+        subtitle="A client is the builder company that owns ventures. It holds the Razorpay account for token and loan-check payments, and the document storage. One Razorpay account can serve every venture in the organization."
         actions={
           <Button onClick={() => setName({})}>
             <Plus className="size-4" /> New client
@@ -62,7 +62,9 @@ export default function ClientsPage() {
               <button onClick={() => setPay(c)} className="rounded-lg border border-line p-3 text-left hover:border-royal/50">
                 <CreditCard className="size-4 text-royal" />
                 <p className="mt-2 text-sm font-semibold text-navy">Razorpay</p>
-                <Badge tone={c.payment_account_configured ? "green" : "amber"}>{c.payment_account_configured ? "Configured" : "Not set"}</Badge>
+                <Badge tone={c.payment_account_configured || c.payment_account_shared_from ? "green" : "amber"}>
+                  {c.payment_account_configured ? "Configured" : c.payment_account_shared_from ? `Uses ${c.payment_account_shared_from}` : "Not set"}
+                </Badge>
               </button>
               <button onClick={() => setStore(c)} className="rounded-lg border border-line p-3 text-left hover:border-royal/50">
                 <HardDrive className="size-4 text-royal" />
@@ -112,17 +114,17 @@ function NameForm({ client, onDone }: { client?: Client; onDone: () => void }) {
 
 function PaymentForm({ client, onDone }: { client: Client; onDone: () => void }) {
   const cur = useApi<Payment>("admin", `/admin/clients/${client.id}/payment-account`);
-  const [f, setF] = useState<{ key_id: string; key_secret: string; loan_fee_amount: string; active: boolean } | null>(null);
+  const [f, setF] = useState<{ key_id: string; key_secret: string; loan_fee_amount: string; active: boolean; org_default: boolean } | null>(null);
   const { busy, run } = useAction();
   if (cur.loading && !cur.data && !cur.error) return <Spinner />;
-  const v = f ?? { key_id: cur.data?.key_id ?? "", key_secret: "", loan_fee_amount: String(cur.data?.loan_fee_amount ?? 499), active: cur.data?.active ?? true };
+  const v = f ?? { key_id: cur.data?.key_id ?? "", key_secret: "", loan_fee_amount: String(cur.data?.loan_fee_amount ?? 499), active: cur.data?.active ?? true, org_default: cur.data?.org_default ?? false };
   const configured = !!cur.data;
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         const r = await run(
-          () => api("admin", `/admin/clients/${client.id}/payment-account`, { method: "PUT", body: { key_id: v.key_id, key_secret: v.key_secret, loan_fee_amount: Number(v.loan_fee_amount), active: v.active } }),
+          () => api("admin", `/admin/clients/${client.id}/payment-account`, { method: "PUT", body: { key_id: v.key_id, key_secret: v.key_secret, loan_fee_amount: Number(v.loan_fee_amount), active: v.active, org_default: v.org_default } }),
           "Razorpay account saved",
         );
         if (r) onDone();
@@ -140,6 +142,10 @@ function PaymentForm({ client, onDone }: { client: Client; onDone: () => void })
         <Input type="number" min={0} value={v.loan_fee_amount} onChange={(e) => setF({ ...v, loan_fee_amount: e.target.value })} required />
       </Field>
       <Toggle checked={v.active} onChange={(a) => setF({ ...v, active: a })} label="Active" />
+      <div>
+        <Toggle checked={v.org_default} onChange={(o) => setF({ ...v, org_default: o })} label="Use for all ventures in this organization" />
+        <p className="mt-1 text-xs text-muted">Payments for builders without their own Razorpay account will go to this account.</p>
+      </div>
       <div className="flex justify-between">
         {configured ? (
           <Button

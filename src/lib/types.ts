@@ -73,6 +73,8 @@ export type Client = {
   name: string;
   venture_ids: number[];
   payment_account_configured: boolean;
+  /** Client whose shared Razorpay account this one uses, when it has none of its own. Missing from older servers. */
+  payment_account_shared_from?: string | null;
   storage_configured: boolean;
   created_at: string;
 };
