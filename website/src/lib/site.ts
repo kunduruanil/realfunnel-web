@@ -10,8 +10,6 @@ export const ADDRESS = {
   pin: "500019",
   state: "Telangana",
 };
-export const PHONE = "+919160622221";
-export const PHONE_LABEL = "+91 91606 22221";
 
 export const SITE = "https://www.realfunnel.org";
 export const EMAIL = "sales@realfunnel.org";
