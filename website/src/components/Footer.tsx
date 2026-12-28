@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { EMAIL, FOOTER, LOGIN, PHONE, whatsappLink } from "@/lib/site";
+import { ADDRESS, COMPANY, EMAIL, FOOTER, LOGIN, PHONE, whatsappLink } from "@/lib/site";
 
 export function Footer() {
   return (
