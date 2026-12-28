@@ -5,7 +5,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { EMAIL } from "@/lib/site";
+import { EMAIL, PHONE, whatsappLink } from "@/lib/site";
 import { indianMobile } from "@/lib/phone";
 
 /**
@@ -161,13 +161,17 @@ function Card({ opened, onClose }: { opened: Opened; onClose: () => void }) {
       {state === "sent" ? (
         <div role="status" className="pr-8">
           <p id="lead-card-title" className="font-display text-xl font-bold tracking-tight">Thanks{opened.firstName ? `, ${opened.firstName}` : ""}.</p>
-          <p className="mt-1.5 text-[0.95rem] text-body">We&apos;ll message {phone.replace("+91", "+91 ")} on WhatsApp to set up a walkthrough.</p>
+          <p className="mt-1.5 text-[0.95rem] text-body">
+            We&apos;ll message you on WhatsApp from {PHONE.display} to set up a walkthrough.
+            Or <a className="link" href={whatsappLink("Hello, I'd like a RealFunnel walkthrough.")}>message us now</a>.
+          </p>
         </div>
       ) : state === "failed" ? (
         <div role="status" className="pr-8">
           <p id="lead-card-title" className="font-display text-xl font-bold tracking-tight">That didn&apos;t go through</p>
           <p className="mt-1.5 text-[0.95rem] text-body">
-            Please write to <a className="link" href={`mailto:${EMAIL}?subject=${encodeURIComponent("WhatsApp walkthrough")}&body=${encodeURIComponent(`My number: ${phone}`)}`}>{EMAIL}</a> and we&apos;ll reply on WhatsApp.
+            Please <a className="link" href={whatsappLink("Hello, I'd like a RealFunnel walkthrough.")}>WhatsApp us on {PHONE.display}</a> or write to{" "}
+            <a className="link" href={`mailto:${EMAIL}?subject=${encodeURIComponent("WhatsApp walkthrough")}&body=${encodeURIComponent(`My number: ${phone}`)}`}>{EMAIL}</a>.
           </p>
         </div>
       ) : (

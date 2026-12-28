@@ -1,6 +1,6 @@
 import { Breadcrumb } from "@/components/blocks";
 import { LeadForm } from "@/components/LeadForm";
-import { EMAIL, meta, WHATSAPP } from "@/lib/site";
+import { EMAIL, meta, PHONE, whatsappLink } from "@/lib/site";
 
 export const metadata = meta("/contact-quote", "Book a Demo | RealFunnel", "Book a RealFunnel demo or get a quote in rupees. Tell us about your projects and sales team and we'll call you back.");
 
@@ -19,8 +19,11 @@ export default function Page() {
             <li>a site visit booked with a driver</li>
             <li>the dashboard you would open on Monday</li>
           </ul>
-          <p className="mt-8">Prefer to write? <a className="link" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
-          {WHATSAPP && <a className="btn btn-quiet mt-5" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello, I'd like a RealFunnel demo.")}`}>Message us on WhatsApp</a>}
+          <p className="mt-8">Prefer to talk? Call <a className="link" href={`tel:${PHONE.tel}`}>{PHONE.display}</a>, or write to <a className="link" href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a className="btn btn-quiet" href={`tel:${PHONE.tel}`}>Call {PHONE.display}</a>
+            <a className="btn btn-quiet" href={whatsappLink("Hello, I'd like a RealFunnel demo.")}>Message us on WhatsApp</a>
+          </div>
         </div>
         <LeadForm />
       </div>
