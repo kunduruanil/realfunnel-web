@@ -3,6 +3,16 @@ import type { Metadata } from "next";
 /** The legal company behind RealFunnel. */
 export const COMPANY = "Kunduru Ved Applied AI Private Limited";
 
+/** Registered office, worded as on the certificate of incorporation: Meta's business verification compares the two. */
+export const ADDRESS = {
+  street: "H No 14-34, Plot No 34, Doyens Lakeside Township, Lingampalli, Serilingampally",
+  city: "K.V.Rangareddy",
+  pin: "500019",
+  state: "Telangana",
+};
+export const PHONE = "+919160622221";
+export const PHONE_LABEL = "+91 91606 22221";
+
 export const SITE = "https://www.realfunnel.org";
 export const EMAIL = "sales@realfunnel.org";
 export const LOGIN = "https://admin.realfunnel.org";

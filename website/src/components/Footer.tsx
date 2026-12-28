@@ -28,7 +28,11 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <p className="wrap border-t border-white/10 py-6 text-sm">© 2026 RealFunnel, a product of Kunduru Ved Applied AI Private Limited, Hyderabad. Product names of other companies belong to their owners.</p>
+      <div className="wrap space-y-1 border-t border-white/10 py-6 text-sm">
+        <p>© 2026 RealFunnel, a product of {COMPANY}.</p>
+        <address className="not-italic">Registered office: {ADDRESS.street}, {ADDRESS.city} - {ADDRESS.pin}, {ADDRESS.state}, India.</address>
+        <p>Product names of other companies belong to their owners.</p>
+      </div>
     </footer>
   );
 }
