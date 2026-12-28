@@ -22,6 +22,7 @@ export default function PlatformAudit() {
             <option value="session">Logins</option>
             <option value="organization">Organizations</option>
             <option value="payment_account">Payment account</option>
+            <option value="loan_request">Loan requests</option>
           </Select>
         }
       >
