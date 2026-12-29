@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Link2, Users as UsersIcon, RefreshCw, Webhook, Copy, Download } from "lucide-react";
 import { Badge, Button, Card, Drawer, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Textarea, Toggle, confirmText, cx, useAction, useToast } from "@/components/ui";
-import { ConnectPageDrawer, MANAGED } from "@/components/ConnectPage";
 import { api, useApi } from "@/lib/api";
 import { num, when } from "@/lib/format";
 import type { Account, Connection, SourceSummary, User, Venture } from "@/lib/types";
@@ -17,6 +16,11 @@ const VOCAB: Record<string, { parent: string; child: string; ref: string; childR
   MagicBricks: { parent: "Builder profile", child: "Listing", ref: "Profile ID", childRef: "Listing ID" },
   WhatsApp: { parent: "WhatsApp Business account", child: "Phone number", ref: "WABA ID", childRef: "Phone number ID" },
   Instagram: { parent: "Instagram account", child: "Instagram account", ref: "Facebook user ID", childRef: "Instagram account ID" },
+};
+/** Sources RealFunnel connects after one click, until their own login is switched on. */
+const MANAGED: Record<string, { button: string; hint: string }> = {
+  "Meta Ads": { button: "Connect Facebook Page", hint: "Leads from the Page's Facebook and Instagram lead forms go straight to your reps." },
+  WhatsApp: { button: "Connect WhatsApp number", hint: "People who message your WhatsApp Business number become leads." },
 };
 const vocab = (s: string) => VOCAB[s] || { parent: "Connection", child: "Account", ref: "External reference", childRef: "External ID" };
 
@@ -103,7 +107,6 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
   const [assignees, setAssignees] = useState<Record<number, number[]>>({});
   const [hooks, setHooks] = useState<Record<number, string>>({});
   const [pull, setPull] = useState<Connection | null>(null);
-  const [asking, setAsking] = useState(false);
   const { busy, run } = useAction();
   // Until the server has the provider's app keys, Google lead forms can still post to a webhook address; Meta's cannot.
   const byWebhook = !!loginIssue && source === "Google Ads";
@@ -124,12 +127,16 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
     accounts.reload();
     onChange();
   };
-  const ventureName = (id: number | null) => ventures.data?.find((x) => x.id === id)?.name ?? "Any venture";
+  const ventureName = (id: number | null) => ventures.data?.find((x) => x.id === id)?.name ?? "—";
   const userName = (id: number) => users.data?.find((u) => u.id === id)?.name ?? `#${id}`;
 
   async function connect(c?: Connection) {
     if (login) await run(() => startLogin(source, c?.id));
     else setConnEdit(c ?? "new");
+  }
+  async function request() {
+    const r = await run(() => api("admin", "/admin/lead-sources/request", { body: { source, agree: true } }), "Added. We will call you to sign in once. Choose the venture and reps below.");
+    if (r) refresh();
   }
   async function disconnect(c: Connection) {
     if (!confirmText(`Disconnect ${c.name}? New leads stop coming in until you connect again. Venture mapping and teams are kept.`)) return;
@@ -168,7 +175,7 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
       title={managed ? source : `${source}: ${v.parent}s and ${v.child.toLowerCase()}s`}
       actions={
         managed ? (
-          <Button size="sm" onClick={() => setAsking(true)}>
+          <Button size="sm" busy={busy} onClick={request}>
             <Plus className="size-4" /> {MANAGED[source].button}
           </Button>
         ) : login && loginIssue ? undefined : (
@@ -186,9 +193,14 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
           In Google Ads, open the lead form, then Lead delivery, then Webhook. Paste the address from the Webhook button below. Google also asks for a key: type any word.
         </p>
       )}
+      {managed && (
+        <p className="mb-4 text-sm text-muted">
+          By connecting, you allow RealFunnel to receive these leads for you through its account on Make (make.com). We never ask for your password.
+        </p>
+      )}
       {conns.data?.length === 0 && managed && (
         <Empty title={source === "WhatsApp" ? "No WhatsApp number connected" : "No Facebook Page connected"}>
-          {MANAGED[source].hint} Fill in one short form and RealFunnel makes the connection for you.
+          {MANAGED[source].hint} Add as many as you have.
         </Empty>
       )}
       {conns.data?.length === 0 && !loginIssue && (
@@ -211,7 +223,7 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
                     {c.provider === "managed" ? (c.status === "pending" ? "We will call you to sign in once. Leads start after that." : "Connected by RealFunnel") : isLogin(c) && c.external_user ? `Logged in as ${c.external_user}` : `${v.ref}: ${c.external_ref || "—"}`} {c.notes && `· ${c.notes}`}
                     {c.last_lead_at && ` · last lead ${when(c.last_lead_at)}`}
                   </p>
-                  {c.last_error && c.status !== "disconnected" && <p className="text-xs text-red-600">{c.last_error}</p>}
+                  {c.last_error && <p className="text-xs text-red-600">{c.last_error}</p>}
                   {hooks[c.id] && (
                     <button onClick={() => copy(hooks[c.id])} className="mt-1 inline-flex max-w-full items-center gap-1.5 text-xs text-royal hover:underline" title="Copy">
                       <Copy className="size-3 shrink-0" />
@@ -257,7 +269,16 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
                         <p className="font-medium text-navy">{a.name}</p>
                         <p className="text-xs text-muted">{a.external_id || "—"}</p>
                       </Td>
-                      <Td>{ventureName(a.venture_id)}</Td>
+                      <Td>
+                        {a.venture_id ? (
+                          ventureName(a.venture_id)
+                        ) : (
+                          <button onClick={() => setAcctEdit({ account: a, connectionId: c.id })} className="text-left text-sm font-semibold text-amber-700 hover:underline">
+                            Choose venture
+                            <span className="block text-xs font-normal">Leads wait until you do</span>
+                          </button>
+                        )}
+                      </Td>
                       <Td>
                         <button onClick={() => setTeam(a)} className="inline-flex items-center gap-1.5 text-sm text-royal hover:underline">
                           <UsersIcon className="size-3.5" />
@@ -286,14 +307,6 @@ function SourceDetail({ source, loginIssue, managed, onChange }: { source: strin
         })}
       </div>
 
-      <ConnectPageDrawer
-        open={asking}
-        source={source}
-        ventures={ventures.data || []}
-        reps={(users.data || []).filter((u) => u.role !== "admin")}
-        onClose={() => setAsking(false)}
-        onSaved={refresh}
-      />
       <ConnectionDrawer source={source} value={connEdit} onClose={() => setConnEdit(null)} onSaved={refresh} />
       <PullDrawer connection={pull} onClose={() => setPull(null)} onSaved={refresh} />
       <AccountDrawer source={source} value={acctEdit} ventures={ventures.data || []} onClose={() => setAcctEdit(null)} onSaved={refresh} />
@@ -455,9 +468,9 @@ function AccountForm({ source, value, ventures, onClose, onSaved }: { source: st
       <Field label={v.childRef}>
         <Input value={f.external_id} onChange={(e) => setF({ ...f, external_id: e.target.value })} />
       </Field>
-      <Field label="Venture" hint="Leads from this account are tagged with this venture.">
+      <Field label="Venture" hint="Leads go to the reps only after a venture is chosen. Waiting leads are saved then.">
         <Select value={f.venture_id} onChange={(e) => setF({ ...f, venture_id: e.target.value })}>
-          <option value="">Any venture</option>
+          <option value="">Not chosen</option>
           {ventures.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}
