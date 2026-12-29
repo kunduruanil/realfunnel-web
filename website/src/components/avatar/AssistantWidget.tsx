@@ -98,7 +98,7 @@ function Presenter({ speaking, className }: { speaking: boolean; className: stri
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(() => { try { return !!sessionStorage.getItem(HIDDEN); } catch { return false; } });
-  const { status, turns, text, setText, notice, canListen, ask, listen, stop, busy } = useVoiceChat({ gender: "male" });
+  const { status, turns, text, setText, notice, canListen, ask, listen, stop, busy, prepareVoice, voiceSource } = useVoiceChat({ gender: "male", maleOnly: true });
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -111,6 +111,7 @@ export default function AssistantWidget() {
   });
 
   function start() {
+    prepareVoice(); // inside the tap: unlocks sound on iPhone, starts the male voice where the phone has none
     setOpen(true);
     announce(true);
     if (canListen) listen(); // the click is the visitor's go-ahead for the microphone
@@ -155,6 +156,9 @@ export default function AssistantWidget() {
           <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm font-semibold text-navy">
             <span className={`size-2 rounded-full ${status === "listening" ? "animate-pulse bg-[#e11d48]" : status === "ready" ? "bg-emerald" : "bg-royal"}`} aria-hidden="true" />
             {LABEL[status]}
+            {voiceSource.kind === "neural-loading" && (
+              <span className="font-normal text-[#33445c]">· getting the voice ready {voiceSource.pct}%</span>
+            )}
           </p>
           <button type="button" onClick={close} aria-label="Close the assistant" className="-mr-2 grid size-9 place-items-center rounded-full text-navy hover:bg-frost">
             <X className="size-4" />

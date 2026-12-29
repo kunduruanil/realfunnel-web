@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TalkingHead } from "@met4citizen/talkinghead";
 import { SentenceBuffer, speakable } from "@/lib/avatar/text";
-import { BrowserVoice, NaturalVoice, Speaker, type Voice, type VoiceGender } from "@/lib/avatar/voices";
+import { BrowserVoice, NaturalVoice, NeuralVoice, SilentVoice, Speaker, type Voice, type VoiceGender, voiceGender } from "@/lib/avatar/voices";
+import { audioSession, unlockAudio } from "@/lib/avatar/audio";
 
 /**
  * The conversation behind both the full /ai-assistant page (3D avatar) and the "Talk to me" corner widget (video):
@@ -15,6 +16,10 @@ export type Status = "loading" | "ready" | "listening" | "thinking" | "speaking"
 export type Turn = { role: "user" | "assistant"; content: string };
 export type Natural = "unavailable" | "off" | "loading" | "on";
 export type VoiceOption = { uri: string; label: string; indian: boolean };
+/** system: a device voice; neural-*: the in-browser male voice (loading, ready or failed). */
+const VOICE_FAILED = "The voice couldn't load on this device, so answers are shown as text.";
+
+export type VoiceSource = { kind: "system" | "neural-loading" | "neural-ready" | "neural-failed"; pct: number };
 
 type Recognition = {
   lang: string; interimResults: boolean; continuous: boolean;
@@ -29,11 +34,14 @@ const recognitionCtor = () => {
   return w.SpeechRecognition || w.webkitSpeechRecognition;
 };
 
-export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoading?: boolean; gender?: VoiceGender } = {}) {
+export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoading?: boolean; gender?: VoiceGender; maleOnly?: boolean } = {}) {
   const getHead = useRef(opts.head ?? (() => null));
   const browserVoice = useRef<BrowserVoice | null>(null);
   const naturalVoice = useRef<NaturalVoice | null>(null);
   const useNatural = useRef(false);
+  const neural = useRef<NeuralVoice | null>(null);
+  const useNeural = useRef(false);
+  const silent = useRef(new SilentVoice());
   const speaker = useRef<Speaker | null>(null);
   const request = useRef<AbortController | null>(null);
   const recog = useRef<Recognition | null>(null);
@@ -48,9 +56,39 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   const [voiceUri, setVoiceUri] = useState("");
   const [natural, setNatural] = useState<Natural>(() => (opts.head && NaturalVoice.supported() ? "off" : "unavailable"));
   const [naturalPct, setNaturalPct] = useState(0);
+  const [voiceSource, setVoiceSource] = useState<VoiceSource>({ kind: "system", pct: 0 });
   const gender = opts.gender ?? "female";
 
-  const voice = useCallback((): Voice => (useNatural.current && naturalVoice.current ? naturalVoice.current : browserVoice.current!), []);
+  const voice = useCallback((): Voice => {
+    if (useNeural.current) return neural.current ?? silent.current; // never fall back to a female device voice
+    return useNatural.current && naturalVoice.current ? naturalVoice.current : browserVoice.current!;
+  }, []);
+
+  /**
+   * Call inside the tap that opens the assistant. Unlocks sound on iPhone and, when a male voice is required but the
+   * device has none (most Android phones), starts loading the in-browser male voice.
+   */
+  const voiceFailed = useRef(false);
+  const prepareVoice = useCallback(() => {
+    unlockAudio();
+    if (!opts.maleOnly || neural.current) return;
+    const own = browserVoice.current?.current();
+    if (own && voiceGender(own) === "male") return;
+    useNeural.current = true;
+    setVoiceSource({ kind: "neural-loading", pct: 0 });
+    const v = new NeuralVoice((pct) => setVoiceSource({ kind: "neural-loading", pct }));
+    neural.current = v;
+    v.ready.then(
+      () => setVoiceSource({ kind: "neural-ready", pct: 100 }),
+      (e) => {
+        console.warn("Male voice could not load; answers stay as text.", e);
+        neural.current = null;
+        setVoiceSource({ kind: "neural-failed", pct: 0 });
+        voiceFailed.current = true;
+        setNotice(VOICE_FAILED);
+      },
+    );
+  }, [opts.maleOnly]);
 
   useEffect(() => {
     browserVoice.current = new BrowserVoice((list) => {
@@ -60,7 +98,7 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
     speaker.current = new Speaker({
       voice,
       head: () => getHead.current(),
-      onSpeaking: () => setStatus("speaking"),
+      onSpeaking: () => { audioSession("playback"); setStatus("speaking"); },
       onIdle: () => setStatus((s) => (s === "speaking" || s === "thinking" ? "ready" : s)),
     });
     return () => {
@@ -87,8 +125,9 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   const ask = useCallback(async (question: string) => {
     const q = question.trim().slice(0, 600);
     if (!q) return;
+    unlockAudio(); // a tap on Send or a suggestion lets iPhone play the answer
     bargeIn();
-    setNotice("");
+    setNotice(voiceFailed.current ? VOICE_FAILED : "");
     setText("");
     const history = [...turnsRef.current, { role: "user" as const, content: q }];
     updateTurns([...history, { role: "assistant", content: "" }]);
@@ -153,7 +192,9 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
 
   const listen = useCallback(() => {
     if (status === "listening") { recog.current?.stop(); return; }
+    unlockAudio();
     bargeIn();
+    audioSession("auto"); // let the microphone work again on iPhone
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     const r = new Ctor();
@@ -203,7 +244,7 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   }, [natural]);
 
   return {
-    status, setStatus, turns, text, setText, notice, canListen, voices, voiceUri, selectVoice,
+    status, setStatus, turns, text, setText, notice, canListen, voices, voiceUri, selectVoice, prepareVoice, voiceSource,
     natural, naturalPct, toggleNatural, ask, listen, stop, busy: status === "thinking" || status === "speaking",
   };
 }
