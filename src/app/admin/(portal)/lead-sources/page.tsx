@@ -17,6 +17,11 @@ const VOCAB: Record<string, { parent: string; child: string; ref: string; childR
   WhatsApp: { parent: "WhatsApp Business account", child: "Phone number", ref: "WABA ID", childRef: "Phone number ID" },
   Instagram: { parent: "Instagram account", child: "Instagram account", ref: "Facebook user ID", childRef: "Instagram account ID" },
 };
+/** Sources RealFunnel connects after one click, until their own login is switched on. */
+const MANAGED: Record<string, { button: string; hint: string }> = {
+  "Meta Ads": { button: "Connect Facebook Page", hint: "Leads from the Page's Facebook and Instagram lead forms go straight to your reps." },
+  WhatsApp: { button: "Connect WhatsApp number", hint: "People who message your WhatsApp Business number become leads." },
+};
 const vocab = (s: string) => VOCAB[s] || { parent: "Connection", child: "Account", ref: "External reference", childRef: "External ID" };
 
 /** Sources connected by logging in to the business account; the rest post leads to a webhook address. */
@@ -28,7 +33,7 @@ const LOGIN_NOTE: Record<string, string> = {
 };
 const isLogin = (c: Connection) => ["meta", "instagram", "google", "whatsapp"].includes(c.provider ?? "");
 /** Connections the console can disconnect (they receive leads on their own) rather than just delete. */
-const isLive = (c: Connection) => c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook" || c.provider === "pull");
+const isLive = (c: Connection) => c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook" || c.provider === "pull" || c.provider === "managed");
 
 /** Send the browser to the provider's login (Facebook or Google); it returns to this page with ?connected or ?error. */
 async function startLogin(source: string, connectionId?: number) {
@@ -84,13 +89,13 @@ export default function LeadSourcesPage() {
         ))}
       </div>
       {active && sources.data && (
-        <SourceDetail key={active} source={active} loginIssue={sources.data.find((s) => s.source === active)?.login_issue ?? null} onChange={sources.reload} />
+        <SourceDetail key={active} source={active} loginIssue={sources.data.find((s) => s.source === active)?.login_issue ?? null} managed={!!sources.data.find((s) => s.source === active)?.managed && active in MANAGED} onChange={sources.reload} />
       )}
     </>
   );
 }
 
-function SourceDetail({ source, loginIssue, onChange }: { source: string; loginIssue: string | null; onChange: () => void }) {
+function SourceDetail({ source, loginIssue, managed, onChange }: { source: string; loginIssue: string | null; managed: boolean; onChange: () => void }) {
   const v = vocab(source);
   const conns = useApi<Connection[]>("admin", "/admin/lead-source-connections", { source });
   const accounts = useApi<Account[]>("admin", "/admin/lead-source-accounts");
@@ -111,8 +116,9 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
   const mineKey = mine.map((a) => a.id).join(",");
   useEffect(() => {
     if (!mineKey) return;
-    Promise.all(mineKey.split(",").map((id) => api<{ account_id: number; user_ids: number[] }>("admin", `/admin/lead-source-accounts/${id}/assignees`)))
-      .then((rows) => setAssignees(Object.fromEntries(rows.map((r) => [r.account_id, r.user_ids]))))
+    // GET returns the team as [{ id, name }].
+    Promise.all(mineKey.split(",").map(async (id) => [id, (await api<{ id: number }[]>("admin", `/admin/lead-source-accounts/${id}/assignees`)).map((u) => u.id)] as const))
+      .then((rows) => setAssignees(Object.fromEntries(rows)))
       .catch(() => undefined);
   }, [mineKey]);
 
@@ -121,12 +127,16 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
     accounts.reload();
     onChange();
   };
-  const ventureName = (id: number | null) => ventures.data?.find((x) => x.id === id)?.name ?? "Any venture";
+  const ventureName = (id: number | null) => ventures.data?.find((x) => x.id === id)?.name ?? "—";
   const userName = (id: number) => users.data?.find((u) => u.id === id)?.name ?? `#${id}`;
 
   async function connect(c?: Connection) {
     if (login) await run(() => startLogin(source, c?.id));
     else setConnEdit(c ?? "new");
+  }
+  async function request() {
+    const r = await run(() => api("admin", "/admin/lead-sources/request", { body: { source, agree: true } }), "Added. We will call you to sign in once. Choose the venture and reps below.");
+    if (r) refresh();
   }
   async function disconnect(c: Connection) {
     if (!confirmText(`Disconnect ${c.name}? New leads stop coming in until you connect again. Venture mapping and teams are kept.`)) return;
@@ -162,9 +172,13 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
 
   return (
     <Card
-      title={`${source}: ${v.parent}s and ${v.child.toLowerCase()}s`}
+      title={managed ? source : `${source}: ${v.parent}s and ${v.child.toLowerCase()}s`}
       actions={
-        login && loginIssue ? undefined : (
+        managed ? (
+          <Button size="sm" busy={busy} onClick={request}>
+            <Plus className="size-4" /> {MANAGED[source].button}
+          </Button>
+        ) : login && loginIssue ? undefined : (
           <Button size="sm" busy={busy && login} onClick={() => connect()}>
             <Plus className="size-4" /> {byWebhook ? "Add a webhook" : `Connect ${v.parent}`}
           </Button>
@@ -173,11 +187,21 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
     >
       <ErrorBox error={conns.error || accounts.error} />
       {conns.loading && !conns.data && <Spinner />}
-      {loginIssue && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{loginIssue}</p>}
+      {loginIssue && !managed && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{loginIssue}</p>}
       {byWebhook && !!conns.data?.length && (
         <p className="mb-4 text-sm text-muted">
           In Google Ads, open the lead form, then Lead delivery, then Webhook. Paste the address from the Webhook button below. Google also asks for a key: type any word.
         </p>
+      )}
+      {managed && (
+        <p className="mb-4 text-sm text-muted">
+          By connecting, you allow RealFunnel to receive these leads for you through its account on Make (make.com). We never ask for your password.
+        </p>
+      )}
+      {conns.data?.length === 0 && managed && (
+        <Empty title={source === "WhatsApp" ? "No WhatsApp number connected" : "No Facebook Page connected"}>
+          {MANAGED[source].hint} Add as many as you have.
+        </Empty>
       )}
       {conns.data?.length === 0 && !loginIssue && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
@@ -196,10 +220,10 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">{c.name}</p>
                   <p className="text-xs text-muted">
-                    {isLogin(c) && c.external_user ? `Logged in as ${c.external_user}` : `${v.ref}: ${c.external_ref || "—"}`} {c.notes && `· ${c.notes}`}
+                    {c.provider === "managed" ? (c.status === "pending" ? "We will call you to sign in once. Leads start after that." : "Connected by RealFunnel") : isLogin(c) && c.external_user ? `Logged in as ${c.external_user}` : `${v.ref}: ${c.external_ref || "—"}`} {c.notes && `· ${c.notes}`}
                     {c.last_lead_at && ` · last lead ${when(c.last_lead_at)}`}
                   </p>
-                  {c.last_error && c.status !== "disconnected" && <p className="text-xs text-red-600">{c.last_error}</p>}
+                  {c.last_error && <p className="text-xs text-red-600">{c.last_error}</p>}
                   {hooks[c.id] && (
                     <button onClick={() => copy(hooks[c.id])} className="mt-1 inline-flex max-w-full items-center gap-1.5 text-xs text-royal hover:underline" title="Copy">
                       <Copy className="size-3 shrink-0" />
@@ -207,28 +231,32 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
                     </button>
                   )}
                 </div>
-                <Badge tone={c.status === "connected" ? "green" : c.status === "error" ? "red" : "slate"}>{c.status}</Badge>
+                <Badge tone={c.status === "connected" ? "green" : c.status === "error" ? "red" : c.status === "pending" ? "amber" : "slate"}>{c.status === "pending" ? "setting up" : c.status}</Badge>
                 {isLogin(c) && c.status !== "connected" && !loginIssue && (
                   <Button size="sm" onClick={() => connect(c)}>
                     <RefreshCw className="size-4" /> Reconnect
                   </Button>
                 )}
-                {(!login || c.provider === "webhook") && !isLogin(c) && c.status !== "disconnected" && c.provider !== "pull" && (
+                {(!login || c.provider === "webhook") && c.provider !== "managed" && !isLogin(c) && c.status !== "disconnected" && c.provider !== "pull" && (
                   <Button size="sm" variant="secondary" onClick={() => webhook(c)}>
                     <Webhook className="size-4" /> Webhook
                   </Button>
                 )}
-                {!login && !byWebhook && !isLogin(c) && c.provider !== "webhook" && (
+                {!login && !byWebhook && c.provider !== "managed" && !isLogin(c) && c.provider !== "webhook" && (
                   <Button size="sm" variant="secondary" onClick={() => setPull(c)}>
                     <Download className="size-4" /> Pull
                   </Button>
                 )}
-                <Button size="sm" variant="secondary" onClick={() => setAcctEdit({ connectionId: c.id })}>
-                  <Plus className="size-4" /> {v.child}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConnEdit(c)} aria-label="Edit connection">
-                  <Pencil className="size-4" />
-                </Button>
+                {c.provider !== "managed" && (
+                  <>
+                    <Button size="sm" variant="secondary" onClick={() => setAcctEdit({ connectionId: c.id })}>
+                      <Plus className="size-4" /> {v.child}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setConnEdit(c)} aria-label="Edit connection">
+                      <Pencil className="size-4" />
+                    </Button>
+                  </>
+                )}
                 <Button size="sm" variant="ghost" onClick={() => removeConn(c)} aria-label={isLive(c) ? "Disconnect" : "Remove connection"}>
                   <Trash2 className="size-4 text-red-500" />
                 </Button>
@@ -241,7 +269,16 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
                         <p className="font-medium text-navy">{a.name}</p>
                         <p className="text-xs text-muted">{a.external_id || "—"}</p>
                       </Td>
-                      <Td>{ventureName(a.venture_id)}</Td>
+                      <Td>
+                        {a.venture_id ? (
+                          ventureName(a.venture_id)
+                        ) : (
+                          <button onClick={() => setAcctEdit({ account: a, connectionId: c.id })} className="text-left text-sm font-semibold text-amber-700 hover:underline">
+                            Choose venture
+                            <span className="block text-xs font-normal">Leads wait until you do</span>
+                          </button>
+                        )}
+                      </Td>
                       <Td>
                         <button onClick={() => setTeam(a)} className="inline-flex items-center gap-1.5 text-sm text-royal hover:underline">
                           <UsersIcon className="size-3.5" />
@@ -431,9 +468,9 @@ function AccountForm({ source, value, ventures, onClose, onSaved }: { source: st
       <Field label={v.childRef}>
         <Input value={f.external_id} onChange={(e) => setF({ ...f, external_id: e.target.value })} />
       </Field>
-      <Field label="Venture" hint="Leads from this account are tagged with this venture.">
+      <Field label="Venture" hint="Leads go to the reps only after a venture is chosen. Waiting leads are saved then.">
         <Select value={f.venture_id} onChange={(e) => setF({ ...f, venture_id: e.target.value })}>
-          <option value="">Any venture</option>
+          <option value="">Not chosen</option>
           {ventures.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}

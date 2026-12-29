@@ -87,8 +87,8 @@ export type Connection = {
   status: string;
   notes: string | null;
   created_at: string;
-  /** `meta` / `instagram` / `google` / `whatsapp`: business login; `webhook`: posts to a secret address; `pull`: we download from the portal; `manual`: typed in. */
-  provider?: "meta" | "instagram" | "google" | "whatsapp" | "webhook" | "pull" | "manual";
+  /** `meta` / `instagram` / `google` / `whatsapp`: business login; `webhook`: posts to a secret address; `pull`: we download from the portal; `manual`: typed in; `managed`: RealFunnel connects it (status `pending` until the first lead). */
+  provider?: "meta" | "instagram" | "google" | "whatsapp" | "webhook" | "pull" | "manual" | "managed";
   external_user?: string | null;
   connected_at?: string | null;
   last_sync_at?: string | null;
@@ -96,7 +96,7 @@ export type Connection = {
   last_error?: string | null;
 };
 export type Account = { id: number; connection_id: number; name: string; external_id: string | null; venture_id: number | null; active: boolean; created_at: string };
-export type SourceSummary = { source: string; connections: number; accounts: number; leads_total: number; leads_30d: number; login_issue?: string | null };
+export type SourceSummary = { source: string; connections: number; accounts: number; leads_total: number; leads_30d: number; login_issue?: string | null; /** RealFunnel connects this source on request. */ managed?: boolean };
 
 export type Rule = {
   id: number;
