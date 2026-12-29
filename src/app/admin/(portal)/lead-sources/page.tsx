@@ -26,6 +26,13 @@ const LOGIN_NOTE: Record<string, string> = {
   "Meta Ads": "Instagram lead forms come in through this connection too (they belong to the linked Facebook Page) and are tagged Instagram.",
   Instagram: "For Instagram direct messages. A sender becomes a lead once they share a phone number in the chat. Instagram lead forms come through Meta Ads.",
 };
+/** Sources that can use a webhook address until their login is switched on, and where to paste it. */
+const WEBHOOK_HELP: Record<string, string> = {
+  "Google Ads":
+    "In Google Ads, open the lead form, then Lead delivery, then Webhook. Paste the address from the Webhook button below. Google also asks for a key: type any word.",
+  "Meta Ads":
+    "In Make, add Facebook Lead Ads (New Lead), then HTTP (Make a request). Paste the address from the Webhook button below as the URL, and send name, phone, email and external_id (the lead ID). Below, add your Facebook Page and choose its venture and reps.",
+};
 const isLogin = (c: Connection) => ["meta", "instagram", "google", "whatsapp"].includes(c.provider ?? "");
 /** Connections the console can disconnect (they receive leads on their own) rather than just delete. */
 const isLive = (c: Connection) => c.status !== "disconnected" && (isLogin(c) || c.provider === "webhook" || c.provider === "pull");
@@ -103,8 +110,8 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
   const [hooks, setHooks] = useState<Record<number, string>>({});
   const [pull, setPull] = useState<Connection | null>(null);
   const { busy, run } = useAction();
-  // Until the server has the provider's app keys, Google lead forms can still post to a webhook address; Meta's cannot.
-  const byWebhook = !!loginIssue && source === "Google Ads";
+  // Until the server has the provider's app keys, lead forms can still post to a webhook address: Google's directly, Meta's through Make.
+  const byWebhook = !!loginIssue && source in WEBHOOK_HELP;
   const login = LOGIN_SOURCES.includes(source) && !byWebhook;
 
   const mine = (accounts.data || []).filter((a) => conns.data?.some((c) => c.id === a.connection_id));
@@ -175,9 +182,7 @@ function SourceDetail({ source, loginIssue, onChange }: { source: string; loginI
       {conns.loading && !conns.data && <Spinner />}
       {loginIssue && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{loginIssue}</p>}
       {byWebhook && !!conns.data?.length && (
-        <p className="mb-4 text-sm text-muted">
-          In Google Ads, open the lead form, then Lead delivery, then Webhook. Paste the address from the Webhook button below. Google also asks for a key: type any word.
-        </p>
+        <p className="mb-4 text-sm text-muted">{WEBHOOK_HELP[source]}</p>
       )}
       {conns.data?.length === 0 && !loginIssue && (
         <Empty title={`No ${v.parent.toLowerCase()} connected`}>
