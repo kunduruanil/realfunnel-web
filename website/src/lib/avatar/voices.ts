@@ -1,5 +1,6 @@
 import type { TalkingHead } from "@met4citizen/talkinghead";
 import { wordTimeline } from "./text";
+import { audioSession, playWav, stopAudio } from "./audio";
 
 /** One way of turning a sentence into sound. speak() resolves when the sentence has finished or was cancelled. */
 export interface Voice {
@@ -89,8 +90,9 @@ export class BrowserVoice implements Voice {
       // Wanted a male voice but the device has none: lower the pitch a little rather than sound clearly female.
       u.pitch = this.gender === "male" && (!this.voice || voiceGender(this.voice) !== "male") ? 0.82 : 1;
       // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
-      u.onstart = () => { if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
-      const state: { finished: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false };
+      u.onstart = () => { state.started = true; if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
+      const state: { finished: boolean; started: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false, started: false };
+      const t0 = Date.now();
       const done = () => {
         if (state.finished) return;
         state.finished = true;
@@ -100,9 +102,10 @@ export class BrowserVoice implements Voice {
       };
       u.onend = done;
       u.onerror = done;
+      audioSession("playback"); // iPhone: loudspeaker, not the earpiece, after the microphone was used
       speechSynthesis.speak(u);
       // Some browsers never fire onend for an interrupted utterance.
-      state.guard = setInterval(() => { if (cancelled() || (!speechSynthesis.speaking && !speechSynthesis.pending)) done(); }, 400);
+      state.guard = setInterval(() => { if (cancelled() || ((state.started || Date.now() - t0 > 4000) && !speechSynthesis.speaking && !speechSynthesis.pending)) done(); }, 400);
     });
   }
 
@@ -160,6 +163,72 @@ export class NaturalVoice implements Voice {
 
   cancel() {
     this.pending.clear();
+  }
+}
+
+/** Says nothing: used when a male voice is required and none could be loaded, so the answer stays as text. */
+export class SilentVoice implements Voice {
+  async speak() {}
+  cancel() {}
+}
+
+/**
+ * Male neural voice (Piper "kusal", in the visitor's browser) for devices whose own voices are all female, which is
+ * the case on most Android phones. Runs in a Web Worker (public/tts/piper-worker.js) so the page never freezes.
+ */
+export class NeuralVoice implements Voice {
+  static readonly VOICE = process.env.NEXT_PUBLIC_ASSISTANT_NEURAL_VOICE || "en_US-kusal-medium";
+  readonly ready: Promise<void>;
+  private worker: Worker;
+  private nextId = 1;
+  private waiting = new Map<number, { resolve: (b: ArrayBuffer) => void; reject: (e: Error) => void }>();
+  private pending = new Map<string, Promise<ArrayBuffer>>();
+
+  constructor(onProgress: (pct: number) => void) {
+    this.worker = new Worker("/tts/piper-worker.js", { type: "module" });
+    this.ready = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("Voice took too long to load")), 180_000);
+      this.worker.onmessage = ({ data }) => {
+        if (data.type === "progress") onProgress(data.pct);
+        else if (data.type === "ready") { clearTimeout(timeout); resolve(); }
+        else if (data.type === "audio") { this.waiting.get(data.id)?.resolve(data.wav); this.waiting.delete(data.id); }
+        else if (data.type === "error") {
+          if (data.id) { this.waiting.get(data.id)?.reject(new Error(data.message)); this.waiting.delete(data.id); }
+          else { clearTimeout(timeout); reject(new Error(data.message)); }
+        }
+      };
+      this.worker.onerror = (e) => { clearTimeout(timeout); reject(new Error(e.message || "Voice worker failed")); };
+    });
+    this.ready.catch(() => {});
+    this.worker.postMessage({ type: "load", voice: NeuralVoice.VOICE });
+  }
+
+  private synth(text: string) {
+    return new Promise<ArrayBuffer>((resolve, reject) => {
+      const id = this.nextId++;
+      this.waiting.set(id, { resolve, reject });
+      this.worker.postMessage({ type: "speak", id, text });
+    });
+  }
+
+  prepare(text: string) {
+    if (!this.pending.has(text)) {
+      const p = this.ready.then(() => this.synth(text));
+      p.catch(() => {});
+      this.pending.set(text, p);
+    }
+  }
+
+  async speak(text: string, _head: TalkingHead | null, cancelled: () => boolean) {
+    this.prepare(text);
+    let wav: ArrayBuffer;
+    try { wav = await this.pending.get(text)!; } catch { return; } finally { this.pending.delete(text); }
+    if (!cancelled()) await playWav(wav, cancelled);
+  }
+
+  cancel() {
+    this.pending.clear();
+    stopAudio();
   }
 }
 
