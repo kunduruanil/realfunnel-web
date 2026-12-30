@@ -9,7 +9,15 @@ export type Venture = {
   rate_unit: string;
   client_id: number | null;
   active: boolean;
-  plots: { available: number; hold: number; sold: number };
+  plots: { available: number; hold: number; sold: number; blocked: number };
+  sales: {
+    paused: boolean;
+    reason: string | null;
+    reason_label: string | null;
+    paused_at: string | null;
+    resume_at: string | null;
+    note: string | null;
+  };
   pricing: { min_rate: number | null; max_rate: number | null; avg_rate: number | null; available_value: number };
 };
 
@@ -27,10 +35,27 @@ export type Unit = {
   area_label: string;
   facing: string;
   road_ft: number | null;
-  status: "available" | "hold" | "sold";
+  status: "available" | "hold" | "sold" | "blocked";
   base_rate: number;
   rate_unit: string;
   price: number;
+  block?: {
+    reason: string | null;
+    reason_label: string | null;
+    note: string | null;
+    release_at: string | null;
+    blocked_at: string | null;
+    blocked_by: number | null;
+  } | null;
+};
+
+export type UnitAction = "block" | "release" | "delete";
+
+export type UnitActionResult = {
+  action: UnitAction;
+  dry_run: boolean;
+  done: { id: number; label: string }[];
+  skipped: { id: number; label: string; why: string }[];
 };
 
 export type User = {

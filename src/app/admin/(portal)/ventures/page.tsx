@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, MapPin, ChevronRight } from "lucide-react";
+import { Plus, MapPin, Pencil } from "lucide-react";
 import { Badge, Button, Drawer, Empty, ErrorBox, PageHeader, Spinner } from "@/components/ui";
 import { KIND_LABEL, VentureForm } from "@/components/ventures/VentureForm";
 import { useApi } from "@/lib/api";
@@ -33,9 +33,10 @@ export default function VenturesPage() {
       {ventures.data?.length === 0 && <Empty title="No ventures yet">Create your first venture, then add its units and prices.</Empty>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ventures.data?.map((v) => {
-          const total = v.plots.available + v.plots.hold + v.plots.sold;
+          const total = v.plots.available + v.plots.hold + v.plots.sold + (v.plots.blocked ?? 0);
           return (
-            <Link key={v.id} href={`/admin/ventures/${v.id}`} className="group rounded-xl border border-line bg-white p-5 transition hover:border-royal/40 hover:shadow-md">
+            <div key={v.id} className="group relative rounded-xl border border-line bg-white p-5 transition hover:border-royal/40 hover:shadow-md">
+              <Link href={`/admin/ventures/${v.id}`} className="absolute inset-0 rounded-xl" aria-label={`Open ${v.name}`} />
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-navy group-hover:text-royal">{v.name}</h3>
@@ -46,6 +47,7 @@ export default function VenturesPage() {
                 <div className="flex flex-col items-end gap-1">
                   <Badge tone="blue">{KIND_LABEL[v.property_type]}</Badge>
                   {!v.active && <Badge tone="slate">Inactive</Badge>}
+                  {v.active && v.sales?.paused && <Badge tone="amber">Sales paused</Badge>}
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -62,13 +64,19 @@ export default function VenturesPage() {
                   <p className="text-[10px] font-semibold uppercase text-slate-500">Sold</p>
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs text-muted">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
                 <span>
-                  {total} units · {inr(v.base_rate)}/{v.rate_unit} · unsold {inrShort(v.pricing.available_value)}
+                  {total} units{v.plots.blocked ? ` (${v.plots.blocked} blocked)` : ""} · {inr(v.base_rate)}/{v.rate_unit} · unsold{" "}
+                  {inrShort(v.pricing.available_value)}
                 </span>
-                <ChevronRight className="size-4 text-slate-400 group-hover:text-royal" />
+                <Link
+                  href={`/admin/ventures/${v.id}?edit=1`}
+                  className="relative z-10 inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-royal hover:bg-royal-50"
+                >
+                  <Pencil className="size-3.5" /> Edit
+                </Link>
               </div>
-            </Link>
+            </div>
           );
         })}
       </div>

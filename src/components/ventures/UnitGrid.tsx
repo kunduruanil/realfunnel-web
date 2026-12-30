@@ -9,7 +9,10 @@ export const STATUS_STYLE: Record<Unit["status"], string> = {
   available: "border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-500",
   hold: "border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500",
   sold: "border-navy bg-navy text-white hover:bg-navy-700",
+  blocked: "border-dashed border-slate-400 bg-[repeating-linear-gradient(135deg,#f1f5f9_0,#f1f5f9_6px,#e2e8f0_6px,#e2e8f0_12px)] text-slate-600 hover:border-slate-600",
 };
+
+export const STATUS_LABEL: Record<Unit["status"], string> = { available: "Available", hold: "On hold", sold: "Sold", blocked: "Blocked" };
 
 function short(u: Unit) {
   if (u.kind === "apartment") return `${u.tower ? u.tower + "-" : ""}${u.number}`;
@@ -34,7 +37,7 @@ function Tile({ u, selected, onClick }: { u: Unit; selected: boolean; onClick: (
   return (
     <button
       onClick={onClick}
-      title={`${u.label} · ${u.area_label} · ${inrShort(u.price)} · ${u.status}`}
+      title={`${u.label} · ${u.area_label} · ${inrShort(u.price)} · ${STATUS_LABEL[u.status]}${u.block?.reason_label ? ` (${u.block.reason_label})` : ""}`}
       className={cx(
         "relative min-w-0 rounded-md border px-2 py-1.5 text-left transition",
         STATUS_STYLE[u.status],
@@ -108,9 +111,10 @@ export function UnitGrid({ units, selected, selecting, onToggle, onOpen }: Props
 export function Legend() {
   return (
     <div className="flex flex-wrap gap-4 text-xs text-slate-600">
-      {(["available", "hold", "sold"] as const).map((s) => (
+      {(["available", "hold", "sold", "blocked"] as const).map((s) => (
         <span key={s} className="inline-flex items-center gap-1.5">
-          <span className={cx("size-3 rounded-sm border", STATUS_STYLE[s])} /> {s === "hold" ? "On hold" : s[0].toUpperCase() + s.slice(1)}
+          <span className={cx("size-3 rounded-sm border", STATUS_STYLE[s])} /> {STATUS_LABEL[s]}
+          {s === "blocked" && <span className="text-slate-400">(hidden from sales team)</span>}
         </span>
       ))}
     </div>
