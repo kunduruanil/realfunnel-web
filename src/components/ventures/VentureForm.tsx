@@ -21,6 +21,7 @@ export function VentureForm({ initial, clients, onSaved, onCancel }: { initial?:
   const { busy, run } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const unit = f.property_type === "plot" ? "sq yd" : "sq ft";
+  const hasUnits = !!initial && initial.plots.available + initial.plots.hold + initial.plots.sold + (initial.plots.blocked ?? 0) > 0;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -28,7 +29,14 @@ export function VentureForm({ initial, clients, onSaved, onCancel }: { initial?:
       if (initial) {
         const v = await api<Venture>("admin", `/admin/ventures/${initial.id}`, {
           method: "PATCH",
-          body: { name: f.name, location: f.location || null, rera_number: f.rera_number || null, total_units: Number(f.total_units), active: f.active },
+          body: {
+            name: f.name,
+            location: f.location || null,
+            rera_number: f.rera_number || null,
+            total_units: Number(f.total_units),
+            active: f.active,
+            ...(f.property_type !== initial.property_type ? { property_type: f.property_type } : {}),
+          },
         });
         if (f.client_id && Number(f.client_id) !== initial.client_id)
           await api("admin", `/admin/ventures/${initial.id}/client`, { method: "PUT", body: { client_id: Number(f.client_id) } });
@@ -61,8 +69,8 @@ export function VentureForm({ initial, clients, onSaved, onCancel }: { initial?:
         <Input value={f.rera_number} onChange={set("rera_number")} placeholder="P02400004321" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="What it sells" hint={initial ? "Fixed once units exist" : undefined}>
-          <Select value={f.property_type} onChange={set("property_type")} disabled={!!initial}>
+        <Field label="What it sells" hint={hasUnits ? "Fixed once units exist" : undefined}>
+          <Select value={f.property_type} onChange={set("property_type")} disabled={hasUnits}>
             <option value="plot">Plots</option>
             <option value="apartment">Apartments</option>
             <option value="villa">Villas</option>
@@ -91,7 +99,7 @@ export function VentureForm({ initial, clients, onSaved, onCancel }: { initial?:
         <Field label="Status">
           <Select value={f.active ? "1" : "0"} onChange={(e) => setF({ ...f, active: e.target.value === "1" })}>
             <option value="1">Active (sales team can sell)</option>
-            <option value="0">Inactive</option>
+            <option value="0">Inactive (closed project, hidden from the sales team)</option>
           </Select>
         </Field>
       )}
