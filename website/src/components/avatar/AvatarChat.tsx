@@ -121,7 +121,7 @@ export default function AvatarChat() {
             {canListen && (
               <button
                 type="button"
-                onClick={listen}
+                onClick={() => listen()}
                 disabled={status === "loading"}
                 aria-label={status === "listening" ? "Stop listening" : busy ? "Interrupt and speak" : "Speak"}
                 className={`grid size-12 shrink-0 place-items-center rounded-full text-white disabled:opacity-50 ${status === "listening" ? "bg-[#e11d48]" : "bg-royal hover:bg-royal-700"}`}
