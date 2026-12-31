@@ -4,7 +4,8 @@ import { Chat } from "@/components/Chat";
 import { JsonLd } from "@/components/JsonLd";
 import { Inventory } from "@/components/Inventory";
 import { Building2, ShieldCheck, Smartphone } from "lucide-react";
-import { DashboardPicture, PhonePicture } from "@/components/visuals";
+import { DashboardPicture } from "@/components/visuals";
+import { RepApp } from "@/components/RepApp";
 import { TESTIMONIALS } from "@/lib/proof";
 import { meta, SITE } from "@/lib/site";
 
@@ -70,6 +71,24 @@ export default function Home() {
         </div>
       </section>
 
+      <Section>
+        <RepApp />
+      </Section>
+
+      <Section tone="frost" title="The numbers a builder asks for on Monday morning">
+        <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+          <DashboardPicture />
+          <dl className="space-y-8">
+            {ROLES.map((r) => (
+              <div key={r.who} className="border-l-4 border-emerald pl-5">
+                <dt><span className="block">{r.who}</span><span className="mt-0.5 block font-display text-xl font-bold leading-snug tracking-tight text-navy">“{r.ask}”</span></dt>
+                <dd className="mt-1.5">{r.get}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </Section>
+
       <section className="bg-white">
         <div className="wrap py-16 sm:py-24">
           <h2 className="h-section max-w-[22ch]">Attract, engage and convert every property buyer</h2>
@@ -83,39 +102,6 @@ export default function Home() {
           </ol>
         </div>
       </section>
-
-      <Section tone="frost">
-        <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-          <div>
-            <h2 className="h-section max-w-[18ch]">Your reps work from their phones</h2>
-            <p className="mt-5 max-w-[52ch] text-lg">Each morning a rep opens the app and sees the day: visits to attend, calls to return, cost sheets to send. One tap calls the buyer or opens WhatsApp, and the outcome goes on the lead.</p>
-            <dl className="mt-8 space-y-5">
-              {[
-                ["Reminders that come to them", "Follow-ups and visits show up on time, so nothing depends on a rep's memory."],
-                ["Notes in a few taps", "After a call the rep picks the outcome and the next step. The manager sees it at once."],
-                ["No laptop needed", "Everything a rep does, from holding a unit to booking a cab, works on the phone."],
-              ].map(([t, d]) => (
-                <div key={t} className="border-l-4 border-emerald pl-5"><dt className="font-display text-xl font-bold tracking-tight text-navy">{t}</dt><dd className="mt-1">{d}</dd></div>
-              ))}
-            </dl>
-          </div>
-          <PhonePicture />
-        </div>
-      </Section>
-
-      <Section title="The numbers a builder asks for on Monday morning">
-        <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-          <DashboardPicture />
-          <dl className="space-y-8">
-            {ROLES.map((r) => (
-              <div key={r.who} className="border-l-4 border-emerald pl-5">
-                <dt><span className="block">{r.who}</span><span className="mt-0.5 block font-display text-xl font-bold leading-snug tracking-tight text-navy">“{r.ask}”</span></dt>
-                <dd className="mt-1.5">{r.get}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </Section>
 
       <Section tone="navy">
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
