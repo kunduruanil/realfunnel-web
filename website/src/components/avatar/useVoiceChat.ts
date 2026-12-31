@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TalkingHead } from "@met4citizen/talkinghead";
 import { SentenceBuffer, speakable } from "@/lib/avatar/text";
 import { BrowserVoice, NaturalVoice, NeuralVoice, SilentVoice, Speaker, type Voice, type VoiceGender, voiceGender } from "@/lib/avatar/voices";
-import { audioSession, unlockAudio } from "@/lib/avatar/audio";
+import { audioSession, unlockAudio, vlog } from "@/lib/avatar/audio";
 
 /**
  * The conversation behind both the full /ai-assistant page (3D avatar) and the "Talk to me" corner widget (video):
@@ -125,8 +125,8 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   const ask = useCallback(async (question: string) => {
     const q = question.trim().slice(0, 600);
     if (!q) return;
-    unlockAudio(); // a tap on Send or a suggestion lets iPhone play the answer
     bargeIn();
+    unlockAudio(); // a tap on Send or a suggestion lets iPhone play the answer; after bargeIn so it isn't cancelled
     setNotice(voiceFailed.current ? VOICE_FAILED : "");
     setText("");
     const history = [...turnsRef.current, { role: "user" as const, content: q }];
@@ -192,8 +192,8 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
 
   const listen = useCallback(() => {
     if (status === "listening") { recog.current?.stop(); return; }
-    unlockAudio();
     bargeIn();
+    unlockAudio();
     audioSession("auto"); // let the microphone work again on iPhone
     const Ctor = recognitionCtor();
     if (!Ctor) return;
@@ -215,6 +215,8 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
       else if (e.error !== "aborted" && e.error !== "no-speech") setNotice("I couldn't hear that. Try again, or type your question.");
     };
     r.onend = () => {
+      vlog("microphone closed");
+      audioSession("playback"); // give the loudspeaker back before the answer is spoken
       if (recog.current !== r) return;
       recog.current = null;
       if (final.trim()) void ask(final);
