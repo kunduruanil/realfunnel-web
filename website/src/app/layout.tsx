@@ -10,10 +10,20 @@ import { LeadCapture } from "@/components/LeadCapture";
 import { AssistantLoader } from "@/components/avatar/AssistantLoader";
 import { ADDRESS, COMPANY, EMAIL, PHONE, SITE } from "@/lib/site";
 
+const GOOGLE_VERIFY = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const BING_VERIFY = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: "RealFunnel",
+  title: { default: "RealFunnel: Real Estate CRM Software for Builders", template: "%s | RealFunnel" },
   description: "Real estate CRM software for builders and developers.",
+  applicationName: "RealFunnel",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  // Ownership tags for Google Search Console and Bing Webmaster Tools. The values are public, so they live in env vars.
+  verification: {
+    ...(GOOGLE_VERIFY ? { google: GOOGLE_VERIFY } : {}),
+    ...(BING_VERIFY ? { other: { "msvalidate.01": BING_VERIFY } } : {}),
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#0b2b5b" };
@@ -50,6 +60,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             },
             foundingDate: "2026-11",
             areaServed: "IN",
+          }}
+        />
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "RealFunnel",
+            url: SITE,
+            inLanguage: "en-IN",
+            publisher: { "@type": "Organization", name: "RealFunnel", url: SITE },
           }}
         />
         {GA && (
