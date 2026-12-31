@@ -12,6 +12,8 @@ export const ADDRESS = {
 };
 
 export const SITE = "https://www.realfunnel.org";
+/** Date of the last site-wide content change; shown to search engines in the sitemap. Update it with big edits. */
+export const SITE_UPDATED = "2026-12-31";
 export const EMAIL = "sales@realfunnel.org";
 export const LOGIN = "https://admin.realfunnel.org";
 /** Sales phone, also on WhatsApp. */
