@@ -183,7 +183,7 @@ export default function AssistantWidget() {
           <form onSubmit={(e) => { e.preventDefault(); void ask(text); }} className="flex items-center gap-2">
             {canListen && (
               <button
-                type="button" onClick={listen}
+                type="button" onClick={() => listen()}
                 aria-label={status === "listening" ? "Stop listening" : busy ? "Interrupt and speak" : "Speak"}
                 className={`grid size-11 shrink-0 place-items-center rounded-full text-white ${status === "listening" ? "bg-[#e11d48]" : "bg-royal hover:bg-royal-700"}`}
               >

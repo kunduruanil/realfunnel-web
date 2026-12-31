@@ -46,6 +46,14 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   const request = useRef<AbortController | null>(null);
   const recog = useRef<Recognition | null>(null);
   const turnsRef = useRef<Turn[]>([]);
+  const statusRef = useRef<Status>("ready");
+  const handsFree = useRef(false);       // reopen the microphone after each spoken answer
+  const replyFromVoice = useRef(false);  // the reply now playing answers a spoken question
+  const spokeReply = useRef(false);      // at least one sentence of it was spoken
+  const missedAuto = useRef(0);
+  const listenGen = useRef(0);
+  const endListening = useRef<((why: string) => void) | null>(null);
+  const askRef = useRef<(q: string, byVoice?: boolean) => Promise<void>>(async () => {});
 
   const [status, setStatus] = useState<Status>(opts.startLoading ? "loading" : "ready");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -57,6 +65,7 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
   const [natural, setNatural] = useState<Natural>(() => (opts.head && NaturalVoice.supported() ? "off" : "unavailable"));
   const [naturalPct, setNaturalPct] = useState(0);
   const [voiceSource, setVoiceSource] = useState<VoiceSource>({ kind: "system", pct: 0 });
+  useEffect(() => { statusRef.current = status; }, [status]);
   const gender = opts.gender ?? "female";
 
   const voice = useCallback((): Voice => {
@@ -98,7 +107,7 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
     speaker.current = new Speaker({
       voice,
       head: () => getHead.current(),
-      onSpeaking: () => { audioSession("playback"); setStatus("speaking"); },
+      onSpeaking: () => { audioSession("playback"); spokeReply.current = true; setStatus("speaking"); },
       onIdle: () => setStatus((s) => (s === "speaking" || s === "thinking" ? "ready" : s)),
     });
     return () => {
@@ -115,16 +124,21 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
     request.current?.abort();
     request.current = null;
     speaker.current?.cancel();
+    listenGen.current++; // a recognition that ends after this point must not send what it heard
     recog.current?.abort();
     recog.current = null;
+    endListening.current = null;
     void getHead.current()?.audioCtx?.resume();
   }, []);
 
-  const stop = useCallback(() => { bargeIn(); setStatus("ready"); }, [bargeIn]);
+  const stop = useCallback(() => { handsFree.current = false; endListening.current = null; bargeIn(); setStatus("ready"); }, [bargeIn]);
 
-  const ask = useCallback(async (question: string) => {
+  const ask = useCallback(async (question: string, byVoice = false) => {
     const q = question.trim().slice(0, 600);
     if (!q) return;
+    if (!byVoice) handsFree.current = false; // typing means the visitor prefers text for now
+    replyFromVoice.current = byVoice;
+    spokeReply.current = false;
     bargeIn();
     unlockAudio(); // a tap on Send or a suggestion lets iPhone play the answer; after bargeIn so it isn't cancelled
     setNotice(voiceFailed.current ? VOICE_FAILED : "");
@@ -190,42 +204,92 @@ export function useVoiceChat(opts: { head?: () => TalkingHead | null; startLoadi
     }
   }, [bargeIn]);
 
-  const listen = useCallback(() => {
-    if (status === "listening") { recog.current?.stop(); return; }
+  askRef.current = ask;
+
+  /**
+   * Listens for one question. Safari on iPhone sometimes never ends a recognition by itself, which used to leave the
+   * widget stuck on "Listening" and the microphone dead from then on, so a watchdog ends it after a pause in speech
+   * and always returns to a usable state.
+   */
+  const listen = useCallback((how?: { auto?: boolean }) => {
+    const auto = how?.auto === true;
+    if (!auto && statusRef.current === "listening" && recog.current) { endListening.current?.("tap"); return; }
+    if (!auto) handsFree.current = true; // the visitor used the microphone: keep the conversation going by voice
     bargeIn();
-    unlockAudio();
+    if (!auto) unlockAudio();
     audioSession("auto"); // let the microphone work again on iPhone
     const Ctor = recognitionCtor();
     if (!Ctor) return;
+    const gen = listenGen.current;
     const r = new Ctor();
     r.lang = "en-IN"; // Indian English: accents, names and places transcribe better
     r.interimResults = true;
     r.continuous = false;
     let final = "";
+    let heard = "";
+    let changed = Date.now();
+    const opened = Date.now();
+    let closing = 0;
+    let finished = false;
+    const finish = (why: string) => {
+      if (finished) return;
+      finished = true;
+      clearInterval(watch);
+      vlog("microphone closed:", why, `| heard="${heard.slice(0, 40)}"`);
+      audioSession("playback"); // give the loudspeaker back before the answer is spoken
+      if (recog.current === r) { recog.current = null; endListening.current = null; }
+      try { r.abort(); } catch { /* already stopped */ }
+      if (gen !== listenGen.current) return; // interrupted: the visitor typed, tapped or closed
+      const q = (final || heard).trim();
+      if (q) { missedAuto.current = 0; void askRef.current(q, true); }
+      else {
+        setStatus("ready");
+        if (auto && ++missedAuto.current >= 2) { handsFree.current = false; vlog("hands-free paused: no speech twice"); }
+      }
+    };
     r.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (e.results[i].isFinal) final += e.results[i][0].transcript;
         else interim += e.results[i][0].transcript;
       }
-      setText(final + interim);
+      const now = final + interim;
+      if (now !== heard) { heard = now; changed = Date.now(); }
+      setText(now);
     };
     r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") setNotice("Microphone access is blocked. Allow it in the browser, or type your question.");
+      vlog("microphone error:", e.error);
+      if (auto && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+        // This browser only opens the microphone after a tap: stop trying on our own.
+        handsFree.current = false;
+        setNotice("Tap the microphone to reply.");
+      } else if (e.error === "not-allowed" || e.error === "service-not-allowed") setNotice("Microphone access is blocked. Allow it in the browser, or type your question.");
       else if (e.error !== "aborted" && e.error !== "no-speech") setNotice("I couldn't hear that. Try again, or type your question.");
     };
-    r.onend = () => {
-      vlog("microphone closed");
-      audioSession("playback"); // give the loudspeaker back before the answer is spoken
-      if (recog.current !== r) return;
-      recog.current = null;
-      if (final.trim()) void ask(final);
-      else setStatus("ready");
-    };
+    r.onend = () => finish("ended");
+    const watch = setInterval(() => {
+      const t = Date.now();
+      if (closing && t - closing > 1200) return finish("no end event");         // stop() sent but Safari never answered
+      if (!closing && heard && t - changed > 1600) { closing = t; try { r.stop(); } catch { finish("stop failed"); } } // a pause after speech
+      if (!closing && !heard && t - opened > (auto ? 7000 : 9000)) finish("silence");
+    }, 250);
+    endListening.current = (why) => { if (!closing) { closing = Date.now(); try { r.stop(); } catch { finish(why); } } };
     recog.current = r;
     setStatus("listening");
-    try { r.start(); } catch { setStatus("ready"); }
-  }, [ask, bargeIn, status]);
+    setNotice((n) => (n === "Tap the microphone to reply." ? "" : n));
+    try { r.start(); vlog(auto ? "microphone opened by itself" : "microphone opened"); } catch (err) { vlog("microphone could not start:", err); finish("start failed"); }
+  }, [bargeIn]);
+
+  // Hands-free: after a spoken answer to a spoken question, open the microphone again.
+  const listenRef = useRef(listen);
+  listenRef.current = listen;
+  useEffect(() => {
+    if (status !== "ready" || !replyFromVoice.current) return;
+    replyFromVoice.current = false;
+    if (!handsFree.current || !spokeReply.current) return;
+    const t = setTimeout(() => { if (handsFree.current && statusRef.current === "ready") listenRef.current({ auto: true }); }, 450);
+    return () => clearTimeout(t);
+  }, [status]);
 
   const selectVoice = useCallback((uri: string) => { setVoiceUri(uri); browserVoice.current?.select(uri); }, []);
 
