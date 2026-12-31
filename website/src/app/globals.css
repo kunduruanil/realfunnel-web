@@ -83,3 +83,5 @@
 .plot:focus-visible { outline: none; stroke: #071d3e; stroke-width: 4; }
 @keyframes msg { from { opacity: 0; transform: translateY(6px); } }
 .msg { animation: msg 0.25s ease-out; }
+
+@keyframes rf-screen { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
