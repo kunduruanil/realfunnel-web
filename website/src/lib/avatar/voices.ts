@@ -1,6 +1,6 @@
 import type { TalkingHead } from "@met4citizen/talkinghead";
 import { wordTimeline } from "./text";
-import { audioSession, playWav, stopAudio } from "./audio";
+import { audioSession, playWav, stopAudio, vlog } from "./audio";
 
 /** One way of turning a sentence into sound. speak() resolves when the sentence has finished or was cancelled. */
 export interface Voice {
@@ -83,36 +83,78 @@ export class BrowserVoice implements Voice {
   speak(text: string, head: TalkingHead | null, cancelled: () => boolean) {
     return new Promise<void>((resolve) => {
       if (cancelled()) return resolve();
-      const u = new SpeechSynthesisUtterance(text);
-      if (this.voice) u.voice = this.voice;
-      u.lang = this.voice?.lang ?? "en-IN";
-      u.rate = 0.98;
-      // Wanted a male voice but the device has none: lower the pitch a little rather than sound clearly female.
-      u.pitch = this.gender === "male" && (!this.voice || voiceGender(this.voice) !== "male") ? 0.82 : 1;
-      // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
-      u.onstart = () => { state.started = true; if (head && !cancelled()) head.speakAudio(wordTimeline(text)); };
-      const state: { finished: boolean; started: boolean; guard?: ReturnType<typeof setInterval> } = { finished: false, started: false };
-      const t0 = Date.now();
+      const synth = speechSynthesis;
+      const state: { finished: boolean; started: boolean; tries: number; t0: number; current?: SpeechSynthesisUtterance; guard?: ReturnType<typeof setInterval>; retry?: ReturnType<typeof setTimeout> } =
+        { finished: false, started: false, tries: 0, t0: Date.now() };
       const done = () => {
         if (state.finished) return;
         state.finished = true;
         clearInterval(state.guard);
+        clearTimeout(state.retry);
+        if (state.current) live.delete(state.current);
         head?.stopSpeaking();
         resolve();
       };
-      u.onend = done;
-      u.onerror = done;
-      audioSession("playback"); // iPhone: loudspeaker, not the earpiece, after the microphone was used
-      speechSynthesis.speak(u);
+      const make = () => {
+        const u = new SpeechSynthesisUtterance(text);
+        if (this.voice) u.voice = this.voice;
+        u.lang = this.voice?.lang ?? "en-IN";
+        u.rate = 0.98;
+        // Wanted a male voice but the device has none: lower the pitch a little rather than sound clearly female.
+        u.pitch = this.gender === "male" && (!this.voice || voiceGender(this.voice) !== "male") ? 0.82 : 1;
+        // No audio reaches us from speechSynthesis, so the lips follow a timeline that starts when speech starts.
+        u.onstart = () => {
+          if (state.current !== u) return;
+          state.started = true;
+          vlog("speech started");
+          if (head && !cancelled()) head.speakAudio(wordTimeline(text));
+        };
+        u.onend = () => { if (state.current === u) done(); };
+        u.onerror = (e) => { vlog("speech error:", e.error); if (state.current === u && e.error !== "interrupted") done(); };
+        return u;
+      };
+      const start = () => {
+        if (cancelled() || state.finished) return done();
+        state.tries++;
+        state.t0 = Date.now();
+        const u = make();
+        if (state.current) live.delete(state.current);
+        state.current = u;
+        live.add(u); // iPhone can drop an utterance that nothing refers to, and then never says it
+        audioSession("playback"); // iPhone: loudspeaker, not the earpiece, after the microphone was used
+        if (synth.paused) synth.resume(); // iPhone pauses speech while the microphone is in use
+        synth.speak(u);
+        vlog(`speak #${state.tries}:`, this.voice?.name ?? "default voice", `| paused=${synth.paused} pending=${synth.pending}`);
+        // iPhone sometimes queues the sentence and never starts it: clear the engine and try once more.
+        clearTimeout(state.retry);
+        if (state.tries < 2) state.retry = setTimeout(() => {
+          if (state.started || state.finished || cancelled()) return;
+          vlog("speech did not start, retrying");
+          state.current = undefined;
+          synth.cancel();
+          synth.resume();
+          setTimeout(start, 150);
+        }, 2500);
+      };
+      start();
       // Some browsers never fire onend for an interrupted utterance.
-      state.guard = setInterval(() => { if (cancelled() || ((state.started || Date.now() - t0 > 4000) && !speechSynthesis.speaking && !speechSynthesis.pending)) done(); }, 400);
+      state.guard = setInterval(() => {
+        if (cancelled()) return done();
+        const quiet = !synth.speaking && !synth.pending;
+        if (quiet && (state.started || (state.tries >= 2 && Date.now() - state.t0 > 4000))) done();
+      }, 400);
     });
   }
 
   cancel() {
-    speechSynthesis.cancel();
+    // Cancelling an idle engine can leave iPhone's next sentence silent, so only cancel real speech.
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
   }
 }
+
+/** Utterances being spoken, kept referenced so the browser doesn't discard them mid-sentence. */
+const live = new Set<SpeechSynthesisUtterance>();
 
 type Kokoro = { generate(text: string, o: { voice: string }): Promise<{ audio: Float32Array; sampling_rate: number }> };
 
